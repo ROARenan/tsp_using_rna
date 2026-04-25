@@ -1,0 +1,325 @@
+\UseRawInputEncoding
+\documentclass[12pt,a4paper]{article}
+
+% Pacotes essenciais
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{indentfirst}
+\usepackage{setspace}
+\usepackage[superscript]{cite}
+\usepackage{microtype}
+\onehalfspacing
+
+\title{Classificação de Espécies de Pinguins Palmer Utilizando Rede Neural Artificial de Camada Única}
+\author{}
+\date{}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+{\Large\textbf{Universidade Federal do ABC}}\\[0.5cm]
+
+{\LARGE\textbf{CLASSIFICAÇÃO DE ESPÉCIES DE PINGUINS PALMER UTILIZANDO REDE NEURAL ARTIFICIAL DE CAMADA ÚNICA}}\\[3cm]
+
+{\large Computação Evolutiva e Conexionista}\\[3cm]
+
+{\large Ferdinando Massimo Kessin Longoni}\\
+{\large Lucas Gois Carneiro Batista}\\
+{\large Renan Santana Ferreira}\\
+
+\vfill
+
+{\large Santo André, SP}\\[0.3cm]
+{\large 2026}
+
+\end{titlepage}
+
+\section{Introdução}
+
+A área de computação conexionista investiga modelos computacionais inspirados na estrutura e no funcionamento do sistema nervoso biológico, buscando reproduzir, ainda que de forma simplificada, a capacidade de aprendizado observada em organismos vivos. Nesse contexto, o desenvolvimento prático de uma Rede Neural Artificial (RNA) constitui um exercício fundamental para a consolidação dos fundamentos teóricos da área.
+
+O presente trabalho aborda o problema de classificação multiclasse de espécies de pinguins a partir do dataset \textit{Palmer Penguins}, uma base de dados amplamente utilizada em estudos introdutórios de aprendizado de máquina. O dataset contém 344 observações de pinguins coletadas no arquipélago Palmer, na Antártica, distribuídas em três espécies, Adelie, Chinstrap e Gentoo, e caracterizadas por atributos morfológicos como comprimento e profundidade do bico, comprimento da nadadeira e massa corporal. A tarefa de classificação consiste em, dado um conjunto de medidas morfológicas de um pinguim, determinar automaticamente a qual das três espécies ele pertence.
+
+O objetivo deste trabalho é implementar uma rede neural artificial de camada única capaz de realizar essa classificação, utilizando exclusivamente as bibliotecas numpy, pandas e matplotlib da linguagem Python. Essa restrição visa garantir que toda a matemática envolvida na propagação direta dos sinais, no cálculo da função de perda e na atualização dos pesos por gradiente descendente seja implementada manualmente, melhorando a compreensão dos mecanismos internos de uma rede neural.
+
+O restante deste artigo está estruturado da seguinte forma:
+
+\section{Referencial Teórico}
+
+\subsection{Neurônio Artificial e Redes de Camada Única}
+
+O neurônio artificial é a unidade computacional fundamental das redes neurais artificiais, inspirado de forma simplificada no funcionamento do neurônio biológico. Em termos matemáticos, um neurônio artificial recebe um vetor de entradas $\mathbf{x} = [x_1, x_2, \ldots, x_n]$, cada uma associada a um peso sináptico $w_i$, e calcula uma soma ponderada dessas entradas acrescida de um termo de viés (\textit{bias}) $b$. Essa combinação linear é então submetida a uma função de ativação $\varphi$, produzindo a saída do neurônio: $y = f\left(\sum_{i=1}^{n} w_i \cdot x_i + b\right)$. O viés permite deslocar a fronteira de decisão do neurônio independentemente dos valores de entrada, conferindo maior flexibilidade ao modelo. Esse modelo matemático, proposto originalmente por McCulloch (1943)\textsuperscript{\cite{mcculloch1943}} e posteriormente refinado por Rosenblatt (1958)\textsuperscript{\cite{rosenblatt1958}} com o Perceptron, constitui a base sobre a qual arquiteturas mais complexas foram desenvolvidas.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{neuronio_artf.png}
+    \caption{\textit{Representação de modelo de neurônio artificial}}
+    \label{fig:neuronio}
+\end{figure}
+
+Uma rede neural de camada única consiste em uma camada de entrada conectada diretamente a uma camada de saída, sem camadas intermediárias (ocultas). No contexto de classificação multiclasse, cada neurônio da camada de saída corresponde a uma das classes possíveis. Assim, para um problema com $K$ classes e $n$ entradas, a rede é representada por uma matriz de pesos $\mathbf{W}$ de dimensão $K \times (n + 1)$, onde cada linha contém os pesos de um neurônio (incluindo o viés). A saída da rede para uma amostra de entrada $\mathbf{x}$ é o vetor $\mathbf{y} = f(\mathbf{W} \cdot \mathbf{x'})$, onde $\mathbf{x'} = [x_1, x_2, \ldots, x_n, 1]$ é o vetor de entrada concatenado com o valor unitário do viés. No presente trabalho, a rede possui 3 neurônios de saída (um para cada espécie de pinguim) e 5 pesos por neurônio (4 features morfológicas mais o viés), resultando em uma matriz de pesos de dimensão $3 \times 5$.
+
+Embora redes de camada única possuam limitações conhecidas, como a incapacidade de resolver problemas não linearmente separáveis, conforme demonstrado por Minsky e Papert (1969)\textsuperscript{\cite{minsky1969}}, elas são adequadas para problemas em que as classes são razoavelmente separáveis no espaço de features.
+
+\subsection{Função de Ativação Sigmoid}
+
+A função de ativação é um componente essencial do neurônio artificial, responsável por introduzir não linearidade no modelo e mapear a soma ponderada das entradas para um intervalo de saída definido. Sem uma função de ativação não linear, uma rede neural, independentemente do número de camadas, seria equivalente a uma simples transformação linear, limitando sua capacidade de representação. Dentre as diversas funções de ativação existentes na literatura, a função sigmoid é uma das mais clássicas e amplamente utilizadas em problemas de classificação.
+
+A função sigmoid é definida matematicamente como:
+
+\begin{equation}
+\sigma(x) = \frac{1}{1 + e^{-x}}
+\end{equation}
+
+onde $x$ representa a soma ponderada das entradas do neurônio. Essa função mapeia qualquer valor real para o intervalo $(0, 1)$, o que permite interpretar sua saída como uma estimativa de probabilidade. Quando $x$ assume valores muito positivos, $\sigma(x)$ se aproxima de 1; quando $x$ assume valores muito negativos, $\sigma(x)$ se aproxima de 0; e para $x = 0$, $\sigma(0) = 0{,}5$. Uma propriedade matematicamente conveniente da sigmoid é que sua derivada pode ser expressa em termos da própria função: $\sigma'(x) = \sigma(x) \cdot (1 - \sigma(x))$, o que simplifica o cálculo dos gradientes durante o processo de treinamento.
+
+No projeto a função sigmoid é aplicada elemento a elemento sobre o vetor resultante da multiplicação da matriz de pesos pelo vetor de entrada, conforme implementado na função \texttt{activation\_function(x) = 1 / (1 + np.exp(-x))}. Para o problema de classificação multiclasse, cada neurônio de saída produz um valor entre 0 e 1 via sigmoid, e a classe predita é determinada pelo neurônio com a maior ativação (dado pela operação \textit{argmax}).
+
+\subsection{Função de Perda MSE e Gradiente Descendente}
+
+A função de perda (ou função de custo) quantifica a diferença entre a saída produzida
+pela rede neural e o valor esperado, fornecendo um sinal numérico que orienta o processo
+de aprendizado. Neste trabalho, adotamos uma abordagem de classificação multiclasse,
+porém utilizamos uma formulação simplificada do Erro Quadrático Médio (MSE, \textit{Mean Squared Error}), definida como:
+
+\begin{equation}
+MSE = \frac{1}{N} \sum_{i=1}^{N} (y^{(i)} - \hat{y}^{(i)})^2
+\end{equation}
+
+onde $N$ é o número de amostras, $y^{(i)}$ representa o valor verdadeiro para a $i$-ésima amostra, e $\hat{y}^{(i)}$ representa a saída prevista pela rede neural.
+
+O MSE penaliza erros maiores de forma quadrática, o que significa que desvios grandes
+entre a predição e o valor real contribuem desproporcionalmente para o valor total da
+perda. Na implementação, o erro quadrático é acumulado ao longo de todas as amostras de
+treino em cada época e posteriormente normalizado pelo número de amostras, permitindo
+acompanhar a convergência do treinamento.
+
+O gradiente descendente é o algoritmo de otimização utilizado para minimizar a função
+de perda, ajustando iterativamente os pesos da rede na direção oposta ao gradiente da
+função de custo em relação a cada peso. Para o caso do MSE, a regra de atualização dos
+pesos pode ser expressa como:
+
+\begin{equation}
+W_{i,j} = W_{i,j} + \eta (y - \hat{y}) x_i
+\end{equation}
+
+onde $W_{i,j}$ representa o peso que conecta a $i$-ésima entrada ao $j$-ésimo neurônio de
+saída, $\eta$ é a taxa de aprendizado (\textit{learning rate}), $y$ é o valor verdadeiro,
+$\hat{y}$ é a saída prevista pela rede, e $x_i$ corresponde ao valor da $i$-ésima entrada.
+
+Essa atualização é realizada para cada amostra de treinamento individualmente (aprendizado estocástico), percorrendo todo o conjunto de treino a cada época. A taxa de
+aprendizado $\eta$ controla a magnitude dos ajustes: valores muito altos podem causar oscilações e divergência, enquanto valores muito baixos tornam a convergência excessivamente lenta.
+
+\subsection{Codificação One-Hot}
+
+Em problemas de classificação multiclasse, é necessário representar os rótulos das classes em um formato numérico compatível com a operação da rede neural. A codificação one-hot (\textit{one-hot encoding}) é a técnica padrão para essa finalidade: cada classe é representada por um vetor binário de dimensão igual ao número total de classes $K$, no qual todas as posições são zero exceto a posição correspondente à classe correta, que recebe o valor 1. Formalmente, para uma amostra pertencente à classe $c \in {0, 1, \ldots, K-1}$, o vetor one-hot $\mathbf{y}$ é definido como $y_k = 1$ se $k = c$ e $y_k = 0$ caso contrário.
+
+No contexto deste trabalho, as três espécies de pinguins, Adelie, Chinstrap e Gentoo, são mapeadas para os índices 0, 1 e 2, respectivamente. Assim, um pinguim da espécie Adelie é representado pelo vetor $[1, 0, 0]$, um Chinstrap por $[0, 1, 0]$ e um Gentoo por $[0, 0, 1]$. Na implementação, essa codificação é realizada dinamicamente durante o treinamento: para cada amostra, cria-se um vetor de zeros com \texttt{np.zeros(num\_classes)} e atribui-se o valor 1 na posição correspondente ao código numérico da espécie.
+
+A codificação one-hot é fundamental para o cálculo da função de perda MSE, pois permite comparar diretamente o vetor de saída da rede (com valores contínuos entre 0 e 1, produzidos pela função de ativação sigmoid) com o vetor alvo binário. O erro é calculado elemento a elemento como:
+
+\begin{equation}
+e_k = y_k - \hat{y}_k
+\end{equation}
+
+Para a classe correta, o erro será $y_k - \hat{y}_k$ com $y_k = 1$, enquanto para as demais classes o erro será $y_k - \hat{y}_k$ com $y_k = 0$. Idealmente, quando a rede classifica corretamente uma amostra, a saída prevista para a classe correta tende a valores próximos de 1, enquanto as demais saídas permanecem próximas de 0. Essa representação viabiliza a utilização de múltiplos neurônios de saída, cada um especializado em detectar uma classe específica, o que é essencial para o bom funcionamento de sistemas de classificação multiclasse baseados em redes neurais.
+
+\subsection{Métricas de Avaliação}
+
+A avaliação do desempenho de um modelo de classificação requer métricas que capturem diferentes aspectos da qualidade das predições. Neste trabalho, utilizam-se quatro métricas complementares, Acurácia, Precisão, Recall e F1-Score, calculadas sobre o conjunto de teste para estimar a capacidade de generalização da rede neural.
+
+A \textbf{Acurácia} é a métrica mais intuitiva, definida como a proporção de predições corretas em relação ao total de amostras: $\text{Acurácia} = \frac{\text{número de acertos}}{\text{número total de amostras}}$. Embora seja uma medida global útil, a acurácia pode ser enganosa em datasets com distribuição desbalanceada de classes, pois um modelo que sempre prediz a classe majoritária pode atingir alta acurácia sem efetivamente aprender a distinguir as classes minoritárias. Por essa razão, métricas adicionais por classe são necessárias.
+
+A \textbf{Precisão} (\textit{Precision}) de uma classe $c$ mede a proporção de amostras preditas como $c$ que realmente pertencem a $c$: $\text{Precisão}_c = \frac{TP_c}{TP_c + FP_c}$, onde $TP_c$ (verdadeiros positivos) é o número de amostras corretamente classificadas como $c$ e $FP_c$ (falsos positivos) é o número de amostras incorretamente classificadas como $c$. 
+
+O \textbf{Recall} de uma classe $c$ mede a proporção de amostras que realmente pertencem a $c$ e foram corretamente identificadas: $\text{Recall}_c = \frac{TP_c}{TP_c + FN_c}$, onde $FN_c$ (falsos negativos) é o número de amostras da classe $c$ que foram incorretamente classificadas como outra classe. Precisão e Recall capturam aspectos complementares: a Precisão indica a confiabilidade das predições positivas, enquanto a Recall indica a capacidade do modelo de encontrar todas as amostras de uma classe.
+
+O \textbf{F1-Score} é a média harmônica entre Precisão e Recall: $F1_c = \frac{2 \cdot \text{Precisão}_c \cdot \text{Recall}_c}{\text{Precisão}_c + \text{Recall}_c}$. O F1-Score é particularmente útil quando se deseja um compromisso entre Precisão e Recall, penalizando situações em que uma das duas é significativamente inferior à outra. Para obter uma visão consolidada do desempenho em todas as classes, calcula-se a \textbf{média macro} (\textit{macro average}), que tratando todas as classes com igual importância, independentemente de sua frequência no dataset, sendo uma escolha adequada quando se deseja avaliar o desempenho equilibrado do modelo em todas as classes.
+
+\section{Metodologia}
+
+
+\subsection{Dataset \textit{Palmer Penguins}}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{Adelie_Penguin.jpg} % Substitua pelo nome do seu arquivo
+  \caption{\textit{Adelie}}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{chinstrap.jpg} % Substitua pelo nome do seu arquivo
+  \caption{\textit{Chinstrap}}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{gentoo.jpg} % Substitua pelo nome do seu arquivo
+  \caption{\textit{Gentoo}}
+\end{minipage}
+\label{fig:tres_pinguins}
+\end{figure}
+
+O conjunto de dados utilizado neste trabalho é o \textit{Palmer Penguins}, uma base de dados contendo 344 observações de pinguins coletadas no arquipélago Palmer, na Antártica. As amostras estão distribuídas em três espécies: Adelie, Chinstrap e Gentoo. Dentre as diversas colunas disponíveis no dataset original, que incluem informações como ilha de origem, sexo e ano de coleta,, foram selecionadas como features de entrada para a rede neural apenas quatro variáveis morfológicas contínuas: \texttt{bill\_length\_mm} (comprimento do bico em milímetros), \texttt{bill\_depth\_mm} (profundidade do bico em milímetros), \texttt{flipper\_length\_mm} (comprimento da nadadeira em milímetros) e \texttt{body\_mass\_g} (massa corporal em gramas). Essas quatro features capturam características físicas distintivas entre as espécies, por exemplo, pinguins Gentoo tendem a apresentar bicos mais longos e finos, enquanto pinguins Adelie possuem bicos mais curtos e grossos, e constituem as entradas do modelo de classificação.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=0.9\textwidth]{penguins_table.jpeg}
+    \caption{Amostra das cinco primeiras observações do dataset \textit{Palmer Penguins} original. O conjunto contém a variável de saída (\textit{species}), as quatro features morfológicas contínuas selecionadas para o treinamento, além de dados adicionais como ilha, sexo e ano da coleta que serão descartados posteriormente.}
+    \label{fig:amostra_dataset}
+\end{figure}
+
+
+A variável de saída é a espécie do pinguim, codificada numericamente por meio de um mapeamento automático (\texttt{species\_map}) que atribui um índice inteiro a cada espécie encontrada no dataset. Todas as colunas de features são convertidas explicitamente para o tipo \texttt{float} antes do processamento, garantindo compatibilidade numérica com as operações matriciais da rede neural. O dataset é carregado a partir de um arquivo CSV (\texttt{penguins.csv}) e embaralhado aleatoriamente antes de qualquer processamento, assegurando que a ordem original das observações não influencie o treinamento.
+
+\subsection{Pré-processamento}
+
+O pré-processamento dos dados se deu em duas etapas: o tratamento de valores ausentes e a normalização das features. No dataset \textit{Palmer Penguins}, valores ausentes são representados pela string \texttt{"NA"}. A primeira etapa consiste em substituir todas as ocorrências dessa string pelo valor \texttt{np.nan} do numpy, utilizando o método \texttt{df.replace("NA", np.nan)}, e em seguida remover todas as linhas que contenham ao menos um valor ausente por meio de \texttt{df.dropna()}, evitando erros numéricos durante o treinamento.
+
+A segunda etapa é a normalização min-max das features, que transforma os valores de cada coluna para o intervalo $[0, 1]$ foi implementada em Python utilizando operações vetorizadas da biblioteca pandas. Essa normalização é essencial porque as quatro features possuem escalas muito distintas, por exemplo, o comprimento do bico é medido em milímetros (valores na ordem de dezenas), enquanto a massa corporal é medida em gramas (valores na ordem de milhares). Sem normalização, features com valores absolutos maiores dominariam o cálculo da soma ponderada nos neurônios, prejudicando o aprendizado. Na implementação, a normalização é aplicada diretamente sobre o DataFrame das features com a expressão \texttt{(X\_data - X\_data.min()) / (X\_data.max() - X\_data.min())}, utilizando exclusivamente operações vetorizadas do pandas. 
+
+\subsection{Arquitetura da Rede Neural}
+
+A arquitetura adotada é uma rede neural de camada única, composta por uma camada de entrada conectada diretamente a uma camada de saída, sem camadas ocultas intermediárias. A rede é representada internamente por uma matriz de pesos $\mathbf{W}$ de dimensão $K \times (n + 1)$, onde $K$ é o número de classes (3 espécies) e $n$ é o número de features de entrada (4). A dimensão adicional corresponde ao termo de viés (\textit{bias}), que é incorporado como uma coluna extra no vetor de entrada com valor fixo igual a 1, adicionada ao DataFrame de entrada por meio de \texttt{input\_df["Bias"] = 1}. Assim, a matriz de pesos possui dimensão $3 \times 5$, totalizando 15 parâmetros treináveis, cada linha da matriz contém os 4 pesos associados às features mais o peso do viés de um neurônio de saída.
+
+Os pesos da rede são inicializados com valores aleatórios no intervalo $[-0{,}25;\ 0{,}25)$, obtidos pela expressão \texttt{np.random.rand(nn\_num\_of\_outputs, nn\_num\_of\_weights) * 0.5 - 0.25}. Essa estratégia de inicialização com valores pequenos e centrados em zero reduz a probabilidade de que o treinamento inicie em um mínimo local desfavorável da superfície de erro, além de evitar que os neurônios saturem na região de gradiente próximo de zero da função sigmoid. A função de ativação utilizada é a sigmoid, aplicada elemento a elemento sobre o vetor resultante do produto matricial entre a matriz de pesos e o vetor de entrada: \texttt{output = activation\_function(np.matmul(NN, input\_line))}. A classe predita para cada amostra é determinada pelo índice do neurônio com a maior ativação, obtido por \texttt{int(np.argmax(output))}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{archtecture.png}
+    \caption{Representação da arquitetura da rede neural de camada única implementada, detalhando os nós da camada de entrada (4 atributos morfológicos e o termo de viés) e os nós da camada de saída correspondentes às três espécies de pinguins. (os valores são exemplos)}
+    \label{fig:archtecture}
+\end{figure}
+
+\subsection{Hiperparâmetros}
+
+Os hiperparâmetros do modelo foram definidos como constantes no código-fonte e mantidos fixos ao longo de todos os experimentos. A taxa de aprendizado (\textit{learning rate}) foi estabelecida em $\eta = 0{,}01$ (\texttt{LR = 0.01}), um valor conservador que favorece uma convergência estável, evitando oscilações excessivas na atualização dos pesos. O número de épocas de treinamento foi fixado em 100 (\texttt{EPOCHS = 100}), onde cada época corresponde a uma passagem completa por todas as amostras do conjunto de treino.
+
+A divisão dos dados entre treino e teste segue a proporção 70/30: 70\% das amostras são utilizadas para treinamento (\texttt{TRAIN\_FRAC = 0.7}) e os 30\% restantes para teste (\texttt{TEST\_FRAC = 0.3}). A separação é realizada por meio do método \texttt{sample(frac=0.7, random\_state=42)} do pandas, que seleciona aleatoriamente 70\% das amostras para o conjunto de treino com uma semente fixa (\texttt{random\_state=42}), garantindo reprodutibilidade entre execuções. As amostras não selecionadas para treino compõem automaticamente o conjunto de teste, obtido por \texttt{input\_df.drop(input\_df\_treino.index)}. Essa divisão permite avaliar a capacidade de generalização da rede em dados não vistos durante o treinamento.
+
+\subsection{Treinamento}
+
+O processo de treinamento segue o paradigma de aprendizado online (estocástico), no qual os pesos da rede são atualizados após a apresentação de cada amostra individualmente. A cada época, todas as amostras do conjunto de treino são percorridas sequencialmente. Para cada amostra, o treinamento consiste em três etapas: propagação direta (\textit{forward pass}), cálculo do erro e atualização dos pesos (via backpropagation).
+
+Na propagação direta, o vetor de entrada (4 features normalizadas mais o viés) é multiplicado pela matriz de pesos por meio do produto matricial \texttt{np.matmul(NN, input\_line)}, e o resultado é submetido à função de ativação sigmoid, produzindo um vetor de saída com 3 valores no intervalo $(0, 1)$, um para cada classe. 
+
+O valor esperado para a amostra é codificado em one-hot: um vetor de zeros é criado com \texttt{np.zeros(nn\_num\_of\_outputs)} e o valor 1 é atribuído na posição correspondente à classe correta com \texttt{target[int(output\_value)] = 1}. O erro é então calculado como a diferença entre a saída da rede e o vetor alvo: \texttt{loss = output - target}. O erro quadrático da amostra, dado por \texttt{np.sum(loss ** 2)}, é acumulado ao longo de todas as amostras da época para compor o loss total, que ao final é normalizado pelo número de amostras de treino.
+
+A atualização dos pesos é realizada por gradiente descendente, aplicando a seguinte regra para cada peso da matriz:
+
+\begin{equation}
+W[\text{neurônio}, \text{peso}] \mathrel{-}= 2 \times LR \times \text{erro}[\text{neurônio}] \times \text{entrada}[\text{peso}]
+\end{equation}
+
+Essa expressão corresponde à implementação \texttt{NN[neuronio, weight] -= 2 * LR * loss[neuronio] * input\_line[weight]}, onde o fator 2 decorre da derivada do erro quadrático. A atualização é aplicada a todos os pesos de todos os neurônios para cada amostra, percorrendo dois laços aninhados sobre os neurônios e os pesos. 
+
+Ao final de cada época, o modelo é avaliado no conjunto de teste e as métricas de precisão, recall e F1-Score (média macro) são registradas em listas, permitindo o acompanhamento da evolução do treinamento ao longo das 100 épocas.
+
+\subsection{Avaliação}
+
+A avaliação do desempenho da rede neural é realizada sobre o conjunto de teste (30\% dos dados), utilizando as métricas definidas na Seção 2.5: Acurácia, Precisão, Recall e F1-Score, implementadas no módulo \texttt{metrics.py}. As métricas são calculadas por classe e consolidadas por meio da média macro. Ao final de cada época, o modelo é avaliado no conjunto de teste, permitindo acompanhar a evolução do aprendizado ao longo do treinamento. Os resultados finais são reportados por meio da função \texttt{print\_metrics\_report}, que exibe as métricas para cada espécie individualmente, seguidas da média macro.
+
+\section{Resultados e Discussão}
+
+Nesta seção, são apresentados e discutidos os resultados obtidos pela rede neural de camada única na tarefa de classificação das três espécies de pinguins Palmer. A análise é conduzida em duas frentes complementares: a convergência do treinamento, observada por meio do gráfico de evolução do loss e das métricas ao longo das épocas, e o desempenho final do modelo, quantificado pelas métricas de Precisão, Recall e F1-Score por classe e média macro no conjunto de teste.
+
+\subsection{Convergência do Treinamento}
+
+A Figura~\ref{fig:convergencia} apresenta o gráfico de convergência do treinamento ao longo das 100 épocas, exibindo simultaneamente a evolução do loss (MSE) no eixo vertical esquerdo e das métricas de Precisão, Recall e F1-Score (média macro) no eixo vertical direito.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{epoch_loss_metrics.png}
+\caption{Evolução do Loss (MSE) e das métricas de Precisão, Recall e F1-Score (média macro) por época ao longo do treinamento.}
+\label{fig:convergencia}
+\end{figure}
+
+Observa-se no gráfico um comportamento típico de convergência: o loss apresenta uma queda acentuada nas primeiras épocas, refletindo o rápido ajuste inicial dos pesos a partir de sua inicialização aleatória, seguida de uma estabilização progressiva à medida que o modelo se aproxima de uma região de mínimo da superfície de erro. Esse padrão é esperado para o gradiente descendente com taxa de aprendizado conservadora 0.01 , que favorece uma convergência suave e estável, embora potencialmente mais lenta do que taxas mais agressivas. Aleḿ disso, a ausência de oscilações significativas no loss ao longo das épocas finais sugere que a taxa de aprendizado escolhida é adequada para este problema e dataset, evitando o fenômeno de overshooting que ocorre quando os passos de atualização são excessivamente grandes.
+
+De forma complementar, observa-se que as métricas de Precisão, Recall e F1-Score apresentam tendência de crescimento ao longo do treinamento, acompanhando, de maneira inversa, a redução do loss. Inicialmente, tais métricas assumem valores mais baixos, elevando-se de forma mais acentuada nas primeiras épocas e, posteriormente, tendendo à estabilização em níveis mais elevados. Além disso, a relativa proximidade entre as curvas de Precisão, Recall e F1-Score ao longo do processo de treinamento pode ser interpretada como um indício de aprendizado razoavelmente equilibrado entre as classes. Em conclusão, a estabilização simultânea das métricas e do loss nas épocas finais indica que o treinamento atinge um estado de convergência por volta de 100 épocas, sendo improvável que o aumento do número de épocas resulte em ganhos de desempenho do modelo.
+
+\subsection{Métricas de Avaliação por Classe}
+
+A Tabela~\ref{tab:metricas} apresenta as métricas de Precisão, Recall e F1-Score calculadas para cada espécie individualmente, bem como a média macro, obtidas sobre o conjunto de teste (30\% dos dados) ao final do treinamento.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas de avaliação por classe e média macro no conjunto de teste.}
+\label{tab:metricas}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Espécie} & \textbf{Precisão} & \textbf{Recall} & \textbf{F1-Score} \\
+\midrule
+Adelie    & 0.927 & 1.000 & 0.962 \\
+Chinstrap & 1.000 & 0.875 & 0.933 \\
+Gentoo    & 1.000 & 1.000 & 1.000 \\
+\midrule
+\textbf{Média} & \textbf{0.975} & \textbf{0.958} & \textbf{0.965} \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+\section{Conclusão}
+
+O presente trabalho teve como objetivo implementar uma rede neural artificial de camada única, do zero, utilizando exclusivamente as bibliotecas numpy, pandas e matplotlib da linguagem Python, para resolver o problema de classificação multiclasse de espécies de pinguins a partir do dataset \textit{Palmer Penguins}. Essa restrição visou garantir que toda a matemática subjacente ao funcionamento de uma rede neural, desde a propagação direta dos sinais até a atualização dos pesos por gradiente descendente, fosse compreendida e implementada manualmente, sem o auxílio de bibliotecas especializadas de aprendizado de máquina.
+
+Para atingir esse objetivo, foi adotada uma metodologia que compreendeu o carregamento e pré-processamento do dataset \textit{Palmer Penguins} (344 observações de três espécies, com remoção de valores ausentes e normalização min-max das quatro features morfológicas), a construção de uma rede neural de camada única representada por uma matriz de pesos de dimensão $3 \times 5$ com ativação sigmoid, e o treinamento por gradiente descendente com taxa de aprendizado de 0,01 ao longo de 100 épocas, utilizando o Erro Quadrático Médio (MSE) como função de perda e atualização online dos pesos. A avaliação foi conduzida sobre um conjunto de teste correspondente a 30\% dos dados, empregando as métricas de Precisão, Recall e F1-Score por classe e média macro.
+
+Os resultados obtidos demonstraram que a rede neural de camada única foi capaz de aprender padrões discriminativos a partir das features morfológicas dos pinguins, conforme evidenciado pela curva de convergência do loss e pela evolução ascendente das métricas ao longo das épocas de treinamento. A análise por classe revelou que espécies com características morfológicas mais distintas no espaço de features tendem a ser classificadas com maior acurácia, enquanto espécies com maior sobreposição de atributos apresentam maior taxa de confusão entre si. Esses resultados são coerentes com a limitação teórica de redes de camada única, que são capazes de resolver apenas problemas linearmente separáveis, conforme demonstrado por Minsky e Papert (1969)\textsuperscript{\cite{minsky1969}}. Ainda assim, o desempenho alcançado valida a viabilidade da abordagem para o dataset em questão e confirma que os fundamentos teóricos, neurônio artificial, função de ativação, função de perda e gradiente descendente, são suficientes para construir um classificador funcional quando aplicados corretamente.
+
+De forma mais ampla, a implementação do zero evidenciou tanto o valor quanto as limitações práticas de uma arquitetura tão simples. A ausência de camadas ocultas restringe a capacidade de representação do modelo a fronteiras de decisão lineares, o que pode ser insuficiente para datasets com classes não linearmente separáveis. Além disso, o uso da função sigmoid em vez da softmax para classificação multiclasse faz com que as saídas dos neurônios não formem uma distribuição de probabilidade normalizada, e a adoção do MSE em vez da entropia cruzada como função de perda é subótima para problemas de classificação. Como possíveis melhorias futuras, destacam-se: a adição de camadas ocultas para formar um Perceptron Multicamadas (MLP) com retropropagação, a substituição da sigmoid pela softmax na camada de saída, a utilização da entropia cruzada como função de perda, a implementação de treinamento em lote (\textit{batch}) em vez de online, o uso de técnicas como \textit{learning rate scheduling} e \textit{early stopping} baseado no loss de validação, e a adoção de validação cruzada \textit{k-fold} para uma estimativa mais robusta da capacidade de generalização do modelo. Essas extensões representam os próximos passos naturais na evolução de uma rede neural implementada do zero para uma solução mais robusta e competitiva.
+
+\section{Declaração de Ética (IA Generativa)}
+
+O modelo GPT-4 foi utilizado como ferramenta auxiliar em três etapas pontuais: (1) o desenvolvimento das funções de cálculo de métricas de avaliação (Acurácia, Precisão, Recall e F1-Score) e da formatação organizada dos resultados no módulo \texttt{metrics.py}, (2) o desenvolvimento da função de geração do gráfico de convergência do loss e das métricas por época no módulo \texttt{plot\_utils.py}, (3) o desenvolvimento de fórmulas matemáticas em \LaTeX{} presentes neste documento e (4) para averiguação da língua portuguesa neste documento.
+
+O uso do de IA no desenvolvimento do código restringiu-se às funções auxiliares de suporte, cálculo de métricas, visualização gráfica e formatação de fórmulas em \LaTeX{},, não abrangendo a lógica central da rede neural, o algoritmo de treinamento por gradiente descendente, o pré-processamento dos dados ou qualquer outro componente fundamental da solução implementada em \texttt{penguins.py}. Os autores possuem domínio completo sobre o funcionamento de todo o código apresentado, incluindo os módulos desenvolvidos com auxílio de IA generativa, sendo capazes de explicar cada função, cada cálculo e cada decisão de implementação contida nos arquivos do projeto.
+
+As ferramentas de IA generativa foram empregadas exclusivamente como instrumento de apoio ao desenvolvimento, e todas as decisões técnicas, interpretações dos resultados e conclusões são de autoria e responsabilidade dos autores.
+
+\begin{thebibliography}{9}
+
+\bibitem{mcculloch1943}
+McCulloch, W. S.; Pitts, W.
+\textit{A Logical Calculus of the Ideas Immanent in Nervous Activity}.
+Bulletin of Mathematical Biophysics, v. 5, p. 115--133, 1943.
+
+\bibitem{rosenblatt1958}
+Rosenblatt, F.
+\textit{The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain}.
+Psychological Review, v. 65, n. 6, p. 386--408, 1958.
+
+\bibitem{minsky1969}
+Minsky, M.; Papert, S.
+\textit{Perceptrons: An Introduction to Computational Geometry}.
+Cambridge, MA: MIT Press, 1969.
+
+\bibitem{Gentoo}
+BirdLife International (2020). 
+\textit{Gentoo Penguin Pygoscelis papua}.
+Downloaded from https://datazone.birdlife.org/species/factsheet/gentoo-penguin-pygoscelis-papua  on 16/03/2026.
+ 
+\bibitem{Adelie}
+BirdLife International (2020). 
+\textit{Adelie Penguin Pygoscelis adeliae}.
+Downloaded from https://datazone.birdlife.org/species/factsheet/adelie-penguin-pygoscelis-adeliae  on 16/03/2026
+ 
+\bibitem{Chinstrap}
+BirdLife International (2020). 
+\textit{Chinstrap Penguin Pygoscelis antarcticus}.
+Downloaded from https://datazone.birdlife.org/species/factsheet/chinstrap-penguin-pygoscelis-antarcticus  on 16/03/2026.
+
+\end{thebibliography}
+
+\end{document}
