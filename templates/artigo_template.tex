@@ -1,0 +1,273 @@
+\UseRawInputEncoding
+\documentclass[12pt,a4paper]{article}
+
+% Pacotes essenciais
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{indentfirst}
+\usepackage{setspace}
+\usepackage[superscript]{cite}
+\usepackage{microtype}
+\onehalfspacing
+
+\title{{{TITULO}}}
+\author{}
+\date{}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+{\Large\textbf{Universidade Federal do ABC}}\\[0.5cm]
+
+{\LARGE\textbf{{{TITULO}}}}\\[3cm]
+
+{\large Computação Evolutiva e Conexionista}\\[3cm]
+
+{\large {{AUTORES}}}\\
+
+\vfill
+
+{\large Santo André, SP}\\[0.3cm]
+{\large 2026}
+
+\end{titlepage}
+
+\section*{Resumo}
+
+{{RESUMO}}
+
+\section{Introdução}
+
+{{INTRODUCAO}}
+
+\section{Objetivo}
+
+{{OBJETIVO}}
+
+\section{Referencial Teórico}
+
+\subsection{Computação Evolutiva}
+
+{{REF_TEORICO_COMPUTACAO_EVOLUTIVA}}
+
+\subsection{Algoritmos Genéticos}
+
+{{REF_TEORICO_ALGORITMOS_GENETICOS}}
+
+\subsection{Problema do Caixeiro Viajante}
+
+{{REF_TEORICO_TSP}}
+
+\subsection{Redes Neurais de Classificação}
+
+{{REF_TEORICO_RNA}}
+
+\section{Metodologia}
+
+{{METODOLOGIA}}
+
+\section{Experimentos}
+
+{{EXPERIMENTOS}}
+
+\section{Resultados}
+
+Nesta seção apresentamos os resultados obtidos pelo pipeline experimental
+nas três instâncias (pequena, média e grande), comparando o modo AG\_Puro
+com o modo AG\_RNA.
+
+\subsection{Convergência por Instância}
+
+A Figura~\ref{fig:conv_pequena_ag_puro} ilustra a convergência do AG\_Puro
+na instância pequena. Após as gerações configuradas, a distância média do
+melhor indivíduo foi de {{BEST_DISTANCE_MEAN_PEQUENA_AG_PURO}} com desvio
+padrão {{BEST_DISTANCE_STD_PEQUENA_AG_PURO}}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_pequena_AG_Puro.png}
+\caption{{{CAPTION_CONVERGENCE_PEQUENA_AG_PURO}}}
+\label{fig:conv_pequena_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_pequena_AG_RNA.png}
+\caption{{{CAPTION_CONVERGENCE_PEQUENA_AG_RNA}}}
+\label{fig:conv_pequena_ag_rna}
+\end{figure}
+
+No modo AG\_RNA, a distância média do melhor indivíduo foi
+{{BEST_DISTANCE_MEAN_PEQUENA_AG_RNA}} com desvio padrão
+{{BEST_DISTANCE_STD_PEQUENA_AG_RNA}}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_media_AG_Puro.png}
+\caption{{{CAPTION_CONVERGENCE_MEDIA_AG_PURO}}}
+\label{fig:conv_media_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_media_AG_RNA.png}
+\caption{{{CAPTION_CONVERGENCE_MEDIA_AG_RNA}}}
+\label{fig:conv_media_ag_rna}
+\end{figure}
+
+Na instância média, o AG\_Puro atingiu distância média
+{{BEST_DISTANCE_MEAN_MEDIA_AG_PURO}} (desvio
+{{BEST_DISTANCE_STD_MEDIA_AG_PURO}}) e o AG\_RNA atingiu
+{{BEST_DISTANCE_MEAN_MEDIA_AG_RNA}} (desvio
+{{BEST_DISTANCE_STD_MEDIA_AG_RNA}}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_grande_AG_Puro.png}
+\caption{{{CAPTION_CONVERGENCE_GRANDE_AG_PURO}}}
+\label{fig:conv_grande_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_grande_AG_RNA.png}
+\caption{{{CAPTION_CONVERGENCE_GRANDE_AG_RNA}}}
+\label{fig:conv_grande_ag_rna}
+\end{figure}
+
+Na instância grande, o AG\_Puro atingiu distância média
+{{BEST_DISTANCE_MEAN_GRANDE_AG_PURO}} (desvio
+{{BEST_DISTANCE_STD_GRANDE_AG_PURO}}) e o AG\_RNA atingiu
+{{BEST_DISTANCE_MEAN_GRANDE_AG_RNA}} (desvio
+{{BEST_DISTANCE_STD_GRANDE_AG_RNA}}).
+
+\subsection{Comparação entre Modos}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/comparison_pequena.png}
+\caption{{{CAPTION_COMPARISON_PEQUENA}}}
+\label{fig:comp_pequena}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/comparison_media.png}
+\caption{{{CAPTION_COMPARISON_MEDIA}}}
+\label{fig:comp_media}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/comparison_grande.png}
+\caption{{{CAPTION_COMPARISON_GRANDE}}}
+\label{fig:comp_grande}
+\end{figure}
+
+\subsection{Melhores Rotas Encontradas}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/best_route_pequena_AG_Puro.png}
+\caption{{{CAPTION_BEST_ROUTE_PEQUENA_AG_PURO}}}
+\label{fig:route_pequena_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/best_route_pequena_AG_RNA.png}
+\caption{{{CAPTION_BEST_ROUTE_PEQUENA_AG_RNA}}}
+\label{fig:route_pequena_ag_rna}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/best_route_media_AG_Puro.png}
+\caption{{{CAPTION_BEST_ROUTE_MEDIA_AG_PURO}}}
+\label{fig:route_media_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/best_route_media_AG_RNA.png}
+\caption{{{CAPTION_BEST_ROUTE_MEDIA_AG_RNA}}}
+\label{fig:route_media_ag_rna}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/best_route_grande_AG_Puro.png}
+\caption{{{CAPTION_BEST_ROUTE_GRANDE_AG_PURO}}}
+\label{fig:route_grande_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/best_route_grande_AG_RNA.png}
+\caption{{{CAPTION_BEST_ROUTE_GRANDE_AG_RNA}}}
+\label{fig:route_grande_ag_rna}
+\end{figure}
+
+\subsection{Tabela de Resultados Agregados}
+
+{{TABLE_RESULTS}}
+
+\section{Discussão}
+
+{{DISCUSSAO}}
+
+\section{Conclusão}
+
+{{CONCLUSAO}}
+
+\section{Declaração de Ética (IA Generativa)}
+
+Ferramentas de IA generativa foram utilizadas como instrumento auxiliar em
+etapas pontuais do desenvolvimento deste trabalho, tais como revisão da
+redação em português, auxílio na formatação de fórmulas em \LaTeX{} e
+sugestões pontuais de implementação. A lógica central do Algoritmo
+Genético, da Rede Neural Artificial (implementada manualmente com apenas
+\texttt{numpy}) e de todo o pipeline experimental foi desenvolvida pelos
+autores, que possuem domínio completo sobre o funcionamento de cada módulo
+e decisão de implementação. Todas as análises, interpretações de resultados
+e conclusões são de autoria e responsabilidade dos autores.
+
+\begin{thebibliography}{9}
+
+\bibitem{holland1975}
+Holland, J. H.
+\textit{Adaptation in Natural and Artificial Systems}.
+Ann Arbor: University of Michigan Press, 1975.
+
+\bibitem{goldberg1989}
+Goldberg, D. E.
+\textit{Genetic Algorithms in Search, Optimization, and Machine Learning}.
+Reading, MA: Addison-Wesley, 1989.
+
+\bibitem{applegate2006}
+Applegate, D. L.; Bixby, R. E.; Chvátal, V.; Cook, W. J.
+\textit{The Traveling Salesman Problem: A Computational Study}.
+Princeton: Princeton University Press, 2006.
+
+\bibitem{mcculloch1943}
+McCulloch, W. S.; Pitts, W.
+\textit{A Logical Calculus of the Ideas Immanent in Nervous Activity}.
+Bulletin of Mathematical Biophysics, v. 5, p. 115--133, 1943.
+
+\bibitem{rumelhart1986}
+Rumelhart, D. E.; Hinton, G. E.; Williams, R. J.
+\textit{Learning Representations by Back-Propagating Errors}.
+Nature, v. 323, p. 533--536, 1986.
+
+\end{thebibliography}
+
+\end{document}
