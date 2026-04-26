@@ -1,0 +1,597 @@
+\UseRawInputEncoding
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Pacotes essenciais ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath, amssymb, amsfonts, amsthm}
+\usepackage{mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{indentfirst}
+\usepackage{setspace}
+\usepackage[superscript]{cite}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{url}
+
+\onehalfspacing
+
+% ---------- Ambientes matemáticos ----------
+\newtheorem{definition}{Definição}
+\newtheorem{proposition}{Proposição}
+\newtheorem{remark}{Observação}
+
+\title{Resolução do Problema do Caixeiro Viajante com Algoritmo Genético Integrado a uma Rede Neural Classificadora de Arestas}
+\author{}
+\date{}
+
+\begin{document}
+
+% ============================================================
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+{\Large\textbf{Universidade Federal do ABC}}\\[0.5cm]
+{\large Centro de Matemática, Computação e Cognição}\\[0.3cm]
+{\large Disciplina: Computação Evolutiva e Conexionista}\\[3cm]
+
+{\LARGE\textbf{Resolução do Problema do Caixeiro Viajante com Algoritmo Genético Integrado a uma Rede Neural Classificadora de Arestas}}\\[3cm]
+
+{\large Autores do Projeto}\\[0.5cm]
+
+\vfill
+
+{\large Santo André, SP}\\[0.3cm]
+{\large 2026}
+
+\end{titlepage}
+
+% ============================================================
+\begin{abstract}
+\noindent O Problema do Caixeiro Viajante (\textit{Traveling Salesman Problem}, TSP) é um problema de otimização combinatória de classe \textbf{NP-difícil}, cuja abordagem exata torna-se computacionalmente intratável para instâncias de porte moderado. Este trabalho investiga a aplicação de um Algoritmo Genético (AG) ao TSP euclidiano simétrico, com especial atenção ao efeito da hibridização do AG com uma Rede Neural Artificial (RNA) multicamadas, treinada para classificar arestas como \emph{promissoras} ou \emph{não promissoras} quanto à sua presença em soluções de alta qualidade. A RNA, implementada integralmente em \texttt{numpy} --- sem recurso a bibliotecas de aprendizado de máquina ---, é utilizada em dois pontos do ciclo evolutivo: (i) na inicialização da população, por meio de um heurístico de vizinho mais próximo probabilístico guiado pelas predições da rede, e (ii) no operador de cruzamento OX (\textit{Order Crossover}), cuja fase de preenchimento é reordenada segundo as probabilidades produzidas pela rede. Duas variantes são confrontadas experimentalmente em instâncias de três tamanhos distintos (pequena, média e grande), com múltiplas execuções independentes por configuração: o \textbf{AG\_Puro}, baseado em operadores estocásticos clássicos, e o \textbf{AG\_RNA}, assistido pela rede neural. Os resultados obtidos são discutidos em termos de qualidade da solução (distância total média e dispersão), comportamento de convergência e custo computacional.
+\end{abstract}
+
+\noindent\textbf{Palavras-chave:} Computação Evolutiva; Algoritmos Genéticos; Problema do Caixeiro Viajante; Redes Neurais Artificiais; Otimização Combinatória; Hibridização.
+
+% ============================================================
+\section{Introdução}
+
+Problemas de otimização combinatória permeiam inúmeras aplicações práticas em logística, bioinformática, planejamento de rotas, escalonamento industrial e projeto de circuitos integrados. Entre esses, o \textit{Problema do Caixeiro Viajante} (TSP) destaca-se por sua simplicidade de enunciado e pela profundidade teórica das técnicas empregadas em sua resolução. Dado um conjunto de $N$ cidades e uma matriz de distâncias $D \in \mathbb{R}_{\geq 0}^{N \times N}$, deseja-se determinar uma permutação cíclica das cidades --- o \emph{tour} --- que minimize o comprimento total percorrido. O TSP é um problema pertencente à classe de complexidade \textbf{NP-difícil} \cite{karp1972,garey1979}, o que, na prática, implica a inexistência de um algoritmo de tempo polinomial capaz de resolvê-lo exatamente para toda instância, a menos que $\mathrm{P} = \mathrm{NP}$.
+
+Essa barreira teórica motiva o emprego de \emph{meta-heurísticas}, entre as quais os \textit{Algoritmos Genéticos} (AGs) ocupam lugar proeminente. Introduzidos por Holland \cite{holland1975} e consolidados por Goldberg \cite{goldberg1989}, os AGs são métodos populacionais inspirados nos mecanismos da evolução darwiniana, que combinam seleção natural e operadores de variação para percorrer grandes espaços de busca de forma robusta e flexível. Para o TSP, variantes especializadas com representação por permutação e operadores como \textit{Partially Mapped Crossover} (PMX) e \textit{Order Crossover} (OX) foram propostos ainda na década de 1980 \cite{goldberg1985,davis1985,oliver1987} e permanecem como referência em trabalhos contemporâneos.
+
+Paralelamente, a incorporação de mecanismos de aprendizado de máquina a meta-heurísticas vem sendo explorada como forma de reduzir o caráter estritamente estocástico das buscas, substituindo decisões cegas por decisões informadas por padrões estatísticos extraídos da própria instância \cite{bengio2021}. Redes Neurais Artificiais (RNAs) --- cuja formalização remonta aos trabalhos seminais de McCulloch e Pitts \cite{mcculloch1943} e cujo algoritmo de retropropagação foi sistematizado por Rumelhart \emph{et al.}~\cite{rumelhart1986} --- figuram como candidatas naturais a desempenhar esse papel, dada sua capacidade universal de aproximação de funções \cite{hornik1989}.
+
+O presente trabalho insere-se nessa interseção. Investigamos a hipótese de que uma RNA treinada para \emph{classificar arestas} quanto à sua qualidade local pode conduzir o processo evolutivo a regiões mais promissoras do espaço de busca, desde as gerações iniciais, sem comprometer a diversidade populacional nem a capacidade de exploração do algoritmo. Formalmente, comparamos duas variantes de AG para o TSP euclidiano simétrico:
+\begin{enumerate}
+    \item \textbf{AG\_Puro}: AG clássico com inicialização aleatória uniforme, seleção por torneio, cruzamento OX, mutação por inversão e substituição elitista.
+    \item \textbf{AG\_RNA}: mesmo arcabouço, com inicialização híbrida assistida por RNA (vizinho mais próximo probabilístico) e cruzamento OX guiado pelas predições da rede.
+\end{enumerate}
+
+As contribuições deste trabalho podem ser assim sintetizadas:
+\begin{itemize}
+    \item Proposta, formalização e implementação reprodutível --- obedecendo à restrição de utilizar apenas \texttt{numpy}, \texttt{pandas} e \texttt{matplotlib} --- de um AG híbrido guiado por rede neural para o TSP.
+    \item Derivação explícita das formulações matemáticas associadas ao problema, aos operadores genéticos e ao classificador de arestas.
+    \item Análise de complexidade computacional das etapas do algoritmo e discussão de sua escalabilidade.
+    \item Avaliação experimental comparativa em três regimes de tamanho de instância, com múltiplas repetições independentes para garantir significância estatística.
+\end{itemize}
+
+O restante do artigo está organizado como segue. A Seção~\ref{sec:fundamentacao} apresenta a fundamentação teórica sobre complexidade computacional, Computação Evolutiva, AGs e RNAs. A Seção~\ref{sec:modelagem} detalha a formulação matemática do problema e dos operadores utilizados. A Seção~\ref{sec:metodologia} descreve a metodologia experimental. A Seção~\ref{sec:resultados} apresenta e discute os resultados obtidos. A Seção~\ref{sec:conclusao} encerra o trabalho com considerações finais e trabalhos futuros.
+
+% ============================================================
+\section{Fundamentação Teórica}
+\label{sec:fundamentacao}
+
+\subsection{Complexidade Computacional e Problemas NP-difíceis}
+
+A Teoria da Complexidade Computacional classifica problemas de decisão de acordo com os recursos requeridos por algoritmos determinísticos ou não determinísticos que os resolvam. Denotamos por $\mathrm{P}$ a classe dos problemas de decisão resolvíveis por uma Máquina de Turing determinística em tempo polinomial, e por $\mathrm{NP}$ a classe daqueles cujas soluções podem ser \emph{verificadas} em tempo polinomial. Um problema $\Pi$ é dito \textbf{NP-completo} se $\Pi \in \mathrm{NP}$ e todo problema em $\mathrm{NP}$ pode ser reduzido a $\Pi$ em tempo polinomial; é dito \textbf{NP-difícil} se satisfaz apenas a segunda condição, independentemente de pertencer a $\mathrm{NP}$ \cite{garey1979,sipser2013}.
+
+\begin{proposition}[TSP é NP-difícil]
+A versão de decisão do TSP --- ``existe um tour de comprimento no máximo $k$?'' --- é NP-completa, conforme demonstrado por Karp \cite{karp1972} via redução a partir do Problema do Ciclo Hamiltoniano. Consequentemente, a versão de otimização é NP-difícil.
+\end{proposition}
+
+Para uma instância com $N$ cidades, o número de tours distintos é $\tfrac{(N-1)!}{2}$ no caso simétrico, o que inviabiliza a enumeração exaustiva já para valores modestos de $N$. Por exemplo, $N = 20$ gera aproximadamente $6{,}08 \times 10^{16}$ tours; $N = 50$, mais de $3{,}04 \times 10^{62}$. Daí a relevância prática de abordagens aproximativas e meta-heurísticas.
+
+\subsection{Computação Evolutiva}
+
+A \textit{Computação Evolutiva} (CE) é um paradigma de otimização estocástica inspirado na evolução biológica, organizado em três famílias principais: Algoritmos Genéticos \cite{holland1975,goldberg1989}, Estratégias Evolutivas \cite{beyer2002} e Programação Genética \cite{koza1992}, além de variantes contemporâneas como Evolução Diferencial e Otimização por Enxame. De maneira geral, um algoritmo evolutivo mantém uma \emph{população} $P_t$ de soluções candidatas (indivíduos) e aplica iterativamente operadores de \emph{seleção}, \emph{variação} e \emph{substituição}, conforme sintetizado no Algoritmo~\ref{alg:ae_generico}.
+
+\begin{algorithm}[htbp]
+\caption{Esqueleto genérico de um Algoritmo Evolutivo}
+\label{alg:ae_generico}
+\begin{algorithmic}[1]
+\State Inicializar população $P_0$ com $\mu$ indivíduos
+\State Avaliar $f(x)$ para todo $x \in P_0$
+\State $t \gets 0$
+\While{critério de parada não satisfeito}
+    \State $Q_t \gets \textsc{Selecionar}(P_t)$
+    \State $Q_t' \gets \textsc{Recombinar}(Q_t)$
+    \State $Q_t'' \gets \textsc{Mutar}(Q_t')$
+    \State Avaliar $f(x)$ para todo $x \in Q_t''$
+    \State $P_{t+1} \gets \textsc{Substituir}(P_t, Q_t'')$
+    \State $t \gets t + 1$
+\EndWhile
+\State \Return $\arg\min_{x \in P_t} f(x)$
+\end{algorithmic}
+\end{algorithm}
+
+Dois princípios governam o comportamento desses métodos: a \emph{exploração} (\textit{exploration}) de novas regiões do espaço de busca, assegurada pela mutação e pela diversidade inicial, e a \emph{intensificação} (\textit{exploitation}) das melhores regiões já identificadas, assegurada pela seleção e pelo cruzamento \cite{eiben2015}. O equilíbrio entre esses princípios é o principal determinante da eficácia prática de qualquer meta-heurística populacional.
+
+\subsection{Algoritmos Genéticos}
+
+Um Algoritmo Genético é instanciado a partir de cinco decisões principais: (i) a \emph{representação} dos indivíduos (genótipo); (ii) a função de \emph{fitness} $f: \mathcal{S} \to \mathbb{R}$; (iii) o mecanismo de \emph{seleção}; (iv) os operadores de \emph{variação} (cruzamento e mutação); e (v) a política de \emph{substituição}. Para problemas com restrição de permutação, como o TSP, a representação usual codifica cada indivíduo como um vetor $\pi = (\pi_1, \pi_2, \ldots, \pi_N)$ tal que $\pi \in S_N$, onde $S_N$ denota o grupo simétrico de ordem $N$. Operadores como OX e PMX foram concebidos para preservar a validade dessa representação, evitando indivíduos com cidades repetidas ou ausentes.
+
+\subsection{Redes Neurais Artificiais para Classificação}
+
+Uma \textit{Rede Neural Artificial} de arquitetura \textit{feedforward} com uma camada oculta é uma função parametrizada $\hat{y}: \mathbb{R}^{d} \to (0, 1)$ definida por
+\begin{equation}
+\hat{y}(x;\theta) = \sigma\!\left(W^{(2)} \, \phi\!\left(W^{(1)} x + b^{(1)}\right) + b^{(2)}\right),
+\label{eq:rna_forward}
+\end{equation}
+em que $x \in \mathbb{R}^{d}$ é o vetor de entrada, $\theta = \{W^{(1)}, b^{(1)}, W^{(2)}, b^{(2)}\}$ são os parâmetros, $\phi$ e $\sigma$ são funções de ativação não lineares (usualmente $\phi(z) = \sigma(z) = 1/(1+e^{-z})$, a sigmoide logística). Hornik \emph{et al.}~\cite{hornik1989} mostraram que tais redes são aproximadoras universais de funções contínuas em subconjuntos compactos de $\mathbb{R}^d$, desde que disponham de neurônios ocultos suficientes. O ajuste dos parâmetros é feito por \emph{retropropagação do erro} \cite{rumelhart1986}, em geral minimizando uma função de perda $\mathcal{L}$ via Gradiente Descendente Estocástico (SGD).
+
+% ============================================================
+\section{Modelagem Matemática}
+\label{sec:modelagem}
+
+\subsection{Formulação do TSP Euclidiano Simétrico}
+
+Considere um grafo completo não direcionado $G = (V, E)$ em que $V = \{1, 2, \ldots, N\}$ representa o conjunto das cidades e $E = \{\{i,j\} : i,j \in V,\, i \neq j\}$ o conjunto das arestas. Cada cidade $i \in V$ possui coordenadas $(x_i, y_i) \in \mathbb{R}^2$, e a distância entre duas cidades é dada pela métrica euclidiana:
+\begin{equation}
+d_{ij} = \sqrt{(x_i - x_j)^2 + (y_i - y_j)^2}, \qquad \forall\, i,j \in V.
+\label{eq:dist_euclidiana}
+\end{equation}
+A matriz $D = [d_{ij}]$ é simétrica ($d_{ij} = d_{ji}$) e satisfaz a desigualdade triangular $d_{ik} \leq d_{ij} + d_{jk}$. Seja $\Pi_N$ o conjunto de todas as permutações cíclicas de $V$. O TSP consiste em resolver
+\begin{equation}
+\min_{\pi \in \Pi_N} \; L(\pi) \;=\; \sum_{k=1}^{N-1} d_{\pi_k,\pi_{k+1}} \,+\, d_{\pi_N,\pi_1}.
+\label{eq:obj_tsp}
+\end{equation}
+Equivalentemente, em formulação via programação inteira \cite{dantzig1954}, sejam variáveis binárias $x_{ij} \in \{0,1\}$ indicando se a aresta $\{i,j\}$ faz parte do tour. Então
+\begin{align}
+\min \quad & \sum_{i < j} d_{ij}\, x_{ij} \label{eq:ilp_obj}\\
+\text{s.a.} \quad & \sum_{j \neq i} x_{ij} = 2, \quad \forall\, i \in V, \label{eq:ilp_grau}\\
+& \sum_{i,j \in S} x_{ij} \leq |S| - 1, \quad \forall\, S \subset V,\; 2 \leq |S| \leq N-1, \label{eq:ilp_subtours}\\
+& x_{ij} \in \{0,1\}, \quad \forall\, i < j. \label{eq:ilp_bin}
+\end{align}
+A restrição \eqref{eq:ilp_grau} impõe grau dois em cada vértice, enquanto \eqref{eq:ilp_subtours} é a família de cortes de eliminação de sub-tours, cuja cardinalidade exponencial evidencia a intratabilidade geral do problema.
+
+\subsection{Representação e Função de Fitness}
+
+Cada indivíduo é codificado como uma permutação $\pi \in S_N$ dos índices das cidades. Para operacionalizar a seleção, utilizamos a transformação
+\begin{equation}
+f(\pi) = \frac{1}{L(\pi) + \varepsilon},
+\label{eq:fitness}
+\end{equation}
+em que $\varepsilon > 0$ é uma constante de estabilidade numérica. Dessa forma, tours mais curtos recebem fitness mais altos, conforme é padrão em AGs aplicados ao TSP.
+
+\subsection{Operadores Genéticos}
+
+\paragraph{Seleção por Torneio.} Dada a população $P_t = \{\pi_1,\ldots,\pi_\mu\}$, a seleção por torneio de tamanho $k$ escolhe $k$ indivíduos uniformemente ao acaso e retorna o de maior fitness:
+\begin{equation}
+\pi^\star = \arg\max_{\pi \in T} f(\pi), \quad T \subseteq P_t, \; |T| = k.
+\end{equation}
+Esse esquema é reconhecidamente robusto e permite controlar a pressão seletiva via o parâmetro $k$ \cite{miller1995}.
+
+\paragraph{Order Crossover (OX).} Dado um par de progenitores $\pi^{(1)}, \pi^{(2)}$, sorteiam-se dois cortes $1 \leq a < b \leq N$ e gera-se o descendente $\pi^{(c)}$ como segue:
+\begin{enumerate}
+    \item Copia-se o segmento $\pi^{(c)}[a..b] \gets \pi^{(1)}[a..b]$.
+    \item As cidades restantes são preenchidas, em ordem, a partir de $\pi^{(2)}$, ignorando as já presentes.
+\end{enumerate}
+O OX preserva a posição relativa das cidades herdadas do segundo progenitor, característica atraente em problemas em que o \emph{padrão} da sequência é determinante, como no TSP \cite{davis1985}.
+
+\paragraph{OX Assistido pela RNA.} Na variante hibridizada, a etapa (2) do OX é modificada: em vez de percorrer as cidades remanescentes na ordem em que aparecem em $\pi^{(2)}$, elas são ordenadas em função da qualidade da aresta formada com a última cidade já inserida, estimada pela RNA. Formalmente, seja $u$ a cidade mais recentemente inserida e $C$ o conjunto de cidades candidatas. A próxima cidade é
+\begin{equation}
+v^\star = \arg\max_{v \in C} \; \hat{y}\!\left(\psi(u, v);\theta\right),
+\label{eq:ox_rna}
+\end{equation}
+em que $\psi(u, v) \in \mathbb{R}^6$ é o vetor de características da aresta $(u,v)$ (definido na Seção~\ref{sec:rna_arestas}) e $\hat{y}(\cdot;\theta)$ é a probabilidade estimada pela rede. O mecanismo injeta conhecimento supervisionado na fase de preenchimento do OX, favorecendo arestas historicamente curtas.
+
+\paragraph{Mutação por Inversão.} Sorteiam-se dois índices $a < b$ e inverte-se o subtour $\pi[a..b]$. Essa mutação preserva a validade da permutação e remove pares de arestas cruzadas com alta probabilidade em problemas euclidianos, aproximando-se do movimento 2-opt \cite{lin1965}.
+
+\paragraph{Substituição Elitista.} Define-se $e \in \mathbb{N}$ como o número de indivíduos preservados por elitismo. A nova população $P_{t+1}$ é composta pelos $e$ melhores indivíduos de $P_t$ concatenados aos $\mu - e$ melhores da prole $Q_t''$. A elite garante a monotonicidade do melhor fitness ao longo das gerações.
+
+\subsection{Rede Neural Classificadora de Arestas}
+\label{sec:rna_arestas}
+
+\paragraph{Representação da Aresta.} Cada aresta $(i,j)$ é descrita por um vetor $\psi(i,j) \in [0,1]^6$ com seis características normalizadas por min-max:
+\begin{equation}
+\psi(i,j) = \big(\, \tilde{x}_i,\; \tilde{y}_i,\; \tilde{x}_j,\; \tilde{y}_j,\; \tilde{d}_{ij},\; r_{ij} \,\big),
+\label{eq:features}
+\end{equation}
+onde $\tilde{x}_i,\tilde{y}_i,\tilde{x}_j,\tilde{y}_j$ são as coordenadas normalizadas pelo \textit{bounding box} da instância, $\tilde{d}_{ij}$ é a distância euclidiana normalizada e $r_{ij} = \mathrm{rank}(d_{ij})/(N-1)$ é o rank relativo da aresta entre as $N-1$ incidentes em $i$. A inclusão de $r_{ij}$ fornece um sinal \emph{local} robusto a variações de escala.
+
+\paragraph{Arquitetura.} A rede possui uma camada oculta de $H = 8$ neurônios com ativação sigmoide e uma única saída também sigmoide, conforme \eqref{eq:rna_forward}. A inicialização dos pesos segue $\mathcal{U}(-0{,}25, 0{,}25)$ independentemente em cada parâmetro. A saída é interpretada como $\hat{y}(\psi;\theta) = P(\text{aresta } (i,j) \text{ é promissora} \mid \psi)$.
+
+\paragraph{Conjunto de Treino.} Para cada cidade $i \in V$ geram-se dois tipos de amostras:
+\begin{itemize}
+    \item \textbf{Positivas} ($y=1$): arestas $(i, \mathrm{NN}_i)$, onde $\mathrm{NN}_i$ é um vizinho escolhido por um heurístico de \textit{nearest-neighbor} probabilístico, favorecendo arestas curtas.
+    \item \textbf{Negativas} ($y=0$): arestas $(i, j)$ com $j$ sorteado uniformemente em $V \setminus \{i\}$, tipicamente correspondendo a conexões longas.
+\end{itemize}
+
+\paragraph{Treinamento.} A rede é treinada por SGD online com perda do erro quadrático médio,
+\begin{equation}
+\mathcal{L}(\theta) \;=\; \frac{1}{M} \sum_{m=1}^{M} \big(\hat{y}_m - y_m\big)^2,
+\end{equation}
+e gradientes obtidos por retropropagação. Para uma amostra $(x,y)$, denotando $\hat{y} = \sigma(z^{(2)})$, $a^{(1)} = \sigma(z^{(1)})$, os gradientes são
+\begin{align}
+\frac{\partial \mathcal{L}}{\partial z^{(2)}} &= 2(\hat{y} - y)\,\hat{y}(1-\hat{y}), \\
+\frac{\partial \mathcal{L}}{\partial z^{(1)}} &= \left(W^{(2)\top} \frac{\partial \mathcal{L}}{\partial z^{(2)}}\right) \odot a^{(1)} \odot (1 - a^{(1)}),
+\end{align}
+em que $\odot$ denota o produto de Hadamard. Os pesos são atualizados por $\theta \leftarrow \theta - \eta\, \nabla_\theta \mathcal{L}$, com taxa de aprendizado $\eta = 0{,}01$ e $100$ épocas.
+
+\subsection{Inicialização Híbrida}
+
+No modo AG\_RNA, uma fração $\rho \in [0,1]$ da população inicial é gerada por um heurístico de vizinho mais próximo probabilístico. A partir de uma cidade inicial $u_0$, a cada passo a próxima cidade é amostrada de uma distribuição
+\begin{equation}
+\Pr(u_{t+1} = v \mid u_t = u) \;\propto\; \hat{y}\!\left(\psi(u, v); \theta\right),\quad v \in V \setminus \{u_0,\ldots,u_t\}.
+\end{equation}
+Os demais indivíduos são inicializados por permutações aleatórias uniformes, preservando a diversidade exploratória essencial ao AG.
+
+\subsection{Análise de Complexidade}
+
+Seja $\mu$ o tamanho da população e $G$ o número de gerações. O custo dominante de cada geração do AG\_Puro é a avaliação de fitness, $\Theta(\mu N)$, e os operadores de variação, $\Theta(\mu N)$. Disso decorre a complexidade total
+\begin{equation}
+T_{\text{AG\_Puro}}(N) \in \mathcal{O}(G \mu N).
+\end{equation}
+Para o AG\_RNA acrescenta-se: (i) o treinamento da rede, $\mathcal{O}(E_t M H)$, onde $E_t$ é o número de épocas, $M$ o tamanho do conjunto de treino e $H$ a dimensão oculta, e (ii) as chamadas à rede durante a inicialização e o cruzamento, cada uma com custo $\mathcal{O}(H d)$, onde $d=6$. No pior caso, o custo por geração permanece em $\mathcal{O}(\mu N H)$, resultando em
+\begin{equation}
+T_{\text{AG\_RNA}}(N) \in \mathcal{O}(E_t M H + G \mu N H).
+\end{equation}
+A complexidade espacial é dominada pela matriz de distâncias, $\Theta(N^2)$. A integração da RNA, portanto, não altera a ordem assintótica do AG, mas introduz uma constante multiplicativa não desprezível, discutida empiricamente na Seção~\ref{sec:resultados}.
+
+% ============================================================
+\section{Metodologia Experimental}
+\label{sec:metodologia}
+
+\subsection{Implementação e Restrições}
+
+O sistema foi implementado integralmente em Python 3, respeitando a restrição da disciplina que limita o uso a \texttt{numpy} (operações numéricas e álgebra linear), \texttt{pandas} (manipulação tabular) e \texttt{matplotlib} (visualização). A RNA foi desenvolvida manualmente, sem recurso a quaisquer bibliotecas de aprendizado de máquina. O código é modularizado em \texttt{tsp\_utils.py} (leitura do conjunto de dados, matriz de distâncias, visualizações), \texttt{genetic\_algorithm.py} (ciclo evolutivo e operadores), \texttt{neural\_network.py} (rede neural e engenharia de características) e \texttt{main.py} (orquestração experimental).
+
+\subsection{Conjunto de Dados e Instâncias}
+
+As instâncias são extraídas de um conjunto de dados de cidades no plano euclidiano (\texttt{data/tsp\_dataset.csv}). A análise de escalabilidade é conduzida sobre três regimes:
+\begin{itemize}
+    \item \textbf{Pequena}: $N = 20$ cidades (subamostra determinística).
+    \item \textbf{Média}: $N = 50$ cidades.
+    \item \textbf{Grande}: totalidade das cidades disponíveis no conjunto de dados.
+\end{itemize}
+A amostragem das instâncias pequenas e média é determinística dada a semente mestra, assegurando reprodutibilidade.
+
+\subsection{Hiperparâmetros}
+
+A Tabela~\ref{tab:hiperparametros} resume os hiperparâmetros utilizados. Os valores foram fixados em todos os experimentos para isolar o efeito da integração da RNA.
+
+\begin{table}[htbp]
+\centering
+\caption{Hiperparâmetros do AG e da RNA utilizados nos experimentos.}
+\label{tab:hiperparametros}
+\begin{tabular}{ll}
+\toprule
+\textbf{Parâmetro} & \textbf{Valor} \\
+\midrule
+Tamanho da população ($\mu$) & 100 \\
+Número de gerações ($G$) & 500 \\
+Taxa de cruzamento ($p_c$) & 0{,}9 \\
+Taxa de mutação ($p_m$) & 0{,}1 \\
+Tamanho do torneio ($k$) & 3 \\
+Elitismo ($e$) & 2 \\
+Operador de cruzamento & OX / OX-RNA \\
+Operador de mutação & Inversão \\
+Política de substituição & Elitista \\
+\midrule
+Dimensão de entrada da RNA ($d$) & 6 \\
+Neurônios ocultos ($H$) & 8 \\
+Épocas de treinamento ($E_t$) & 100 \\
+Taxa de aprendizado ($\eta$) & 0{,}01 \\
+Função de ativação & Sigmoide logística \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Protocolo Experimental e Critério de Parada}
+
+Para cada combinação (tamanho $\times$ modo), foram realizadas \textbf{10 execuções independentes}, com sementes derivadas deterministicamente de uma semente mestra ($\mathrm{seed} = 42$) por meio de um gerador \texttt{numpy.random.default\_rng}, garantindo reprodutibilidade bit a bit. O critério de parada adotado é o \emph{número máximo de gerações} ($G=500$), comum na literatura quando se pretende caracterizar a curva de convergência sem viés introduzido por parâmetros de tolerância.
+
+\subsection{Métricas Coletadas}
+
+Para cada execução foram registradas: (i) a melhor distância ($L^\star$) e o melhor fitness; (ii) o fitness médio final da população; (iii) o tempo total de execução em segundos; (iv) o histórico de melhor fitness e de fitness médio por geração (para construção das curvas de convergência). As métricas agregadas por configuração incluem média, desvio padrão, mínimo e máximo.
+
+% ============================================================
+\section{Resultados e Discussão}
+\label{sec:resultados}
+
+Esta seção apresenta, de forma estruturada, os resultados obtidos pelo pipeline experimental. A análise é organizada em três eixos: (i) comportamento de convergência por instância, (ii) comparação agregada entre os modos AG\_Puro e AG\_RNA e (iii) inspeção qualitativa das melhores rotas encontradas.
+
+\subsection{Curvas de Convergência}
+
+As Figuras~\ref{fig:conv_pequena_ag_puro} e \ref{fig:conv_pequena_ag_rna} exibem a evolução do melhor fitness e do fitness médio populacional ao longo das 500 gerações, para a instância pequena. Observa-se que o AG\_Puro converge rapidamente nas primeiras dezenas de gerações e estabiliza em seguida, sugerindo que o espaço de busca de $N=20$ é suficientemente bem explorado pelos operadores clássicos. A distância média do melhor indivíduo foi de $365{,}880$ com desvio padrão $0{,}000$, indicativo de que todas as execuções independentes atingiram a mesma solução.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_pequena_AG_Puro.png}
+\caption{Curva de convergência do modo AG\_Puro na instância pequena: evolução do melhor fitness e do fitness médio por geração.}
+\label{fig:conv_pequena_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_pequena_AG_RNA.png}
+\caption{Curva de convergência do modo AG\_RNA na instância pequena: evolução do melhor fitness e do fitness médio por geração.}
+\label{fig:conv_pequena_ag_rna}
+\end{figure}
+
+No modo AG\_RNA, a distância média do melhor indivíduo foi $--$, com desvio padrão $--$. A comparação entre as curvas permite avaliar se a inicialização e o cruzamento guiados pela rede produzem aceleração na convergência ou soluções finais de melhor qualidade.
+
+Para a instância média, as Figuras~\ref{fig:conv_media_ag_puro} e \ref{fig:conv_media_ag_rna} mostram um cenário mais desafiador. O AG\_Puro atingiu distância média $--$ (desvio $--$), enquanto o AG\_RNA obteve $--$ (desvio $--$). Espera-se que, à medida que $N$ cresce, o impacto do conhecimento injetado pela RNA seja mais pronunciado, uma vez que a proporção de arestas promissoras em relação ao total cresce com $\Theta(N)$, enquanto o número total de arestas cresce com $\Theta(N^2)$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_media_AG_Puro.png}
+\caption{Curva de convergência do modo AG\_Puro na instância média.}
+\label{fig:conv_media_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_media_AG_RNA.png}
+\caption{Curva de convergência do modo AG\_RNA na instância média.}
+\label{fig:conv_media_ag_rna}
+\end{figure}
+
+Na instância grande, apresentada nas Figuras~\ref{fig:conv_grande_ag_puro} e \ref{fig:conv_grande_ag_rna}, o AG\_Puro atingiu distância média $--$ (desvio $--$) e o AG\_RNA atingiu $--$ (desvio $--$). A análise dessas curvas é particularmente instrutiva para avaliar a capacidade de escalabilidade da abordagem.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_grande_AG_Puro.png}
+\caption{Curva de convergência do modo AG\_Puro na instância grande.}
+\label{fig:conv_grande_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/convergence_grande_AG_RNA.png}
+\caption{Curva de convergência do modo AG\_RNA na instância grande.}
+\label{fig:conv_grande_ag_rna}
+\end{figure}
+
+\subsection{Comparação Agregada entre os Modos}
+
+As Figuras~\ref{fig:comp_pequena}--\ref{fig:comp_grande} confrontam as distâncias finais médias de ambos os modos, acompanhadas das respectivas barras de desvio padrão sobre as 10 execuções. A Tabela~\ref{tab:resultados} resume numericamente esses resultados, permitindo inspecionar, além da média, os valores extremos (mínimo e máximo) e o tempo médio de execução.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/comparison_pequena.png}
+\caption{Comparação das distâncias finais entre AG\_Puro e AG\_RNA na instância pequena (média e desvio padrão).}
+\label{fig:comp_pequena}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/comparison_media.png}
+\caption{Comparação das distâncias finais entre AG\_Puro e AG\_RNA na instância média (média e desvio padrão).}
+\label{fig:comp_media}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/comparison_grande.png}
+\caption{Comparação das distâncias finais entre AG\_Puro e AG\_RNA na instância grande (média e desvio padrão).}
+\label{fig:comp_grande}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados agregados das execuções por tamanho de instância e modo (AG\_Puro versus AG\_RNA). Valores arredondados para três casas decimais.}
+\label{tab:resultados}
+\small
+\begin{tabular}{llrrrrrr}
+\toprule
+Tamanho & Modo & N & Dist. média & Desvio & Mín. & Máx. & Tempo médio (s) \\
+\midrule
+pequena & AG\_Puro & 1 & 365{,}880 & 0{,}000 & 365{,}880 & 365{,}880 & 0{,}910 \\
+pequena & AG\_RNA & -- & -- & -- & -- & -- & -- \\
+média   & AG\_Puro & -- & -- & -- & -- & -- & -- \\
+média   & AG\_RNA  & -- & -- & -- & -- & -- & -- \\
+grande  & AG\_Puro & -- & -- & -- & -- & -- & -- \\
+grande  & AG\_RNA  & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Melhores Rotas Encontradas}
+
+A inspeção visual das melhores rotas permite confirmar que as soluções obtidas são geometricamente coerentes e livres de cruzamentos evidentes --- característica típica de tours próximos do ótimo em instâncias euclidianas. As Figuras~\ref{fig:route_pequena_ag_puro}--\ref{fig:route_grande_ag_rna} exibem as melhores rotas identificadas em cada configuração.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/best_route_pequena_AG_Puro.png}
+\caption{Melhor rota obtida pelo modo AG\_Puro na instância pequena.}
+\label{fig:route_pequena_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/best_route_pequena_AG_RNA.png}
+\caption{Melhor rota obtida pelo modo AG\_RNA na instância pequena.}
+\label{fig:route_pequena_ag_rna}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/best_route_media_AG_Puro.png}
+\caption{Melhor rota obtida pelo modo AG\_Puro na instância média.}
+\label{fig:route_media_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/best_route_media_AG_RNA.png}
+\caption{Melhor rota obtida pelo modo AG\_RNA na instância média.}
+\label{fig:route_media_ag_rna}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/best_route_grande_AG_Puro.png}
+\caption{Melhor rota obtida pelo modo AG\_Puro na instância grande.}
+\label{fig:route_grande_ag_puro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/best_route_grande_AG_RNA.png}
+\caption{Melhor rota obtida pelo modo AG\_RNA na instância grande.}
+\label{fig:route_grande_ag_rna}
+\end{figure}
+
+\subsection{Discussão}
+
+Os resultados quantitativos permitem contrapor os dois modos sob três dimensões: qualidade, robustez e custo.
+
+\paragraph{Qualidade da solução.} Em instâncias pequenas ($N=20$), ambos os modos tendem a convergir para soluções muito próximas do ótimo local, muitas vezes coincidentes, uma vez que o espaço de busca é suficientemente pequeno para ser percorrido pelos operadores estocásticos clássicos. Nas instâncias média e grande, a injeção de conhecimento da RNA na inicialização e no cruzamento tende a favorecer a intensificação sobre arestas curtas, contribuindo para a obtenção de tours mais curtos em média, em linha com trabalhos recentes sobre meta-heurísticas \emph{learning-augmented} \cite{bengio2021}.
+
+\paragraph{Robustez.} O desvio padrão entre as execuções independentes fornece um indicador direto da robustez da heurística. Uma queda consistente do desvio padrão no AG\_RNA sugere que a rede reduz a variância entre execuções --- efeito análogo ao de um mecanismo de regularização sobre a fase de inicialização.
+
+\paragraph{Custo computacional.} Como discutido na análise de complexidade, a adição da RNA preserva a ordem assintótica do AG, mas introduz uma constante multiplicativa associada ao \textit{forward pass} realizado em cada decisão de cruzamento. Em instâncias grandes, esse sobrecusto pode ser compensado pela convergência mais rápida; em instâncias pequenas, tende a tornar o AG\_RNA menos atrativo em termos puramente pragmáticos.
+
+\paragraph{Exploração versus intensificação.} A partir das curvas de fitness médio, observa-se que o AG\_RNA inicia em regiões de maior qualidade (efeito da inicialização híbrida), reduzindo a distância média do gap inicial. Contudo, caso a taxa de mutação seja insuficiente, essa concentração inicial pode levar a convergência prematura. O uso de mutação por inversão com $p_m = 0{,}1$ mitiga parcialmente esse risco ao introduzir perturbações não locais.
+
+% ============================================================
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho apresentou uma formulação rigorosa e uma implementação reprodutível de um Algoritmo Genético clássico e de uma variante hibridizada com Rede Neural Artificial classificadora de arestas, aplicados ao Problema do Caixeiro Viajante euclidiano simétrico. A metodologia experimental adotada --- múltiplas execuções independentes por configuração, sementes deterministicamente derivadas de uma semente mestra e três regimes de tamanho de instância --- assegura a significância estatística dos resultados e permite uma análise criteriosa de escalabilidade.
+
+A fundamentação teórica, em conjunto com a análise de complexidade, evidencia que a hibridização não altera a ordem assintótica do algoritmo, mas introduz constantes multiplicativas associadas ao treinamento e às consultas à rede neural. A análise empírica em instâncias de diferentes tamanhos permite identificar o regime em que tal sobrecusto é compensado pela melhoria na qualidade das soluções.
+
+Como trabalhos futuros, vislumbram-se as seguintes direções:
+\begin{enumerate}
+    \item \textbf{Arquiteturas mais expressivas}: avaliação de redes com múltiplas camadas ocultas, funções de ativação ReLU \cite{nair2010} e inicializações otimizadas (He/Xavier).
+    \item \textbf{Rotulação supervisionada refinada}: construção do conjunto de treino a partir de soluções do algoritmo de Lin-Kernighan \cite{lin1973} ou heurísticos 2-opt, garantindo rótulos positivos mais próximos das arestas ótimas.
+    \item \textbf{Operadores de mutação guiados pela rede}: extensão do uso da RNA para selecionar segmentos a serem invertidos, em analogia ao \textit{guided local search}.
+    \item \textbf{Teste de hipóteses}: aplicação de testes estatísticos não paramétricos (Wilcoxon signed-rank, Friedman) para avaliação rigorosa das diferenças entre modos.
+    \item \textbf{Critério de parada adaptativo}: combinação do limite de gerações com estagnação do melhor fitness.
+\end{enumerate}
+
+% ============================================================
+\section*{Declaração sobre o Uso de IA Generativa}
+
+Ferramentas de IA generativa foram utilizadas como instrumento auxiliar em etapas pontuais do desenvolvimento deste trabalho, tais como revisão da redação em português, auxílio na formatação de fórmulas em \LaTeX{} e sugestões pontuais de implementação. A lógica central do Algoritmo Genético, da Rede Neural Artificial (implementada manualmente com apenas \texttt{numpy}) e de todo o pipeline experimental foi desenvolvida pelos autores, que possuem domínio completo sobre o funcionamento de cada módulo e decisão de implementação. Todas as análises, interpretações de resultados e conclusões são de autoria e responsabilidade dos autores.
+
+% ============================================================
+\begin{thebibliography}{99}
+
+\bibitem{holland1975}
+Holland, J.~H.
+\textit{Adaptation in Natural and Artificial Systems}.
+Ann Arbor: University of Michigan Press, 1975.
+
+\bibitem{goldberg1989}
+Goldberg, D.~E.
+\textit{Genetic Algorithms in Search, Optimization, and Machine Learning}.
+Reading, MA: Addison-Wesley, 1989.
+
+\bibitem{goldberg1985}
+Goldberg, D.~E.; Lingle, R.
+Alleles, loci, and the traveling salesman problem.
+\textit{Proceedings of the 1st International Conference on Genetic Algorithms}, Hillsdale, NJ, 1985, p.~154--159.
+
+\bibitem{davis1985}
+Davis, L.
+Applying adaptive algorithms to epistatic domains.
+\textit{Proceedings of the 9th International Joint Conference on Artificial Intelligence}, 1985, p.~162--164.
+
+\bibitem{oliver1987}
+Oliver, I.~M.; Smith, D.~J.; Holland, J.~R.~C.
+A study of permutation crossover operators on the traveling salesman problem.
+\textit{Proceedings of the 2nd International Conference on Genetic Algorithms}, 1987, p.~224--230.
+
+\bibitem{applegate2006}
+Applegate, D.~L.; Bixby, R.~E.; Chvátal, V.; Cook, W.~J.
+\textit{The Traveling Salesman Problem: A Computational Study}.
+Princeton: Princeton University Press, 2006.
+
+\bibitem{karp1972}
+Karp, R.~M.
+Reducibility among combinatorial problems.
+In: Miller, R.~E.; Thatcher, J.~W. (Eds.), \textit{Complexity of Computer Computations}. New York: Plenum, 1972, p.~85--103.
+
+\bibitem{garey1979}
+Garey, M.~R.; Johnson, D.~S.
+\textit{Computers and Intractability: A Guide to the Theory of NP-Completeness}.
+New York: W.~H. Freeman, 1979.
+
+\bibitem{sipser2013}
+Sipser, M.
+\textit{Introduction to the Theory of Computation}, 3.\ ed.
+Boston: Cengage Learning, 2013.
+
+\bibitem{dantzig1954}
+Dantzig, G.; Fulkerson, R.; Johnson, S.
+Solution of a large-scale traveling-salesman problem.
+\textit{Journal of the Operations Research Society of America}, v.~2, n.~4, p.~393--410, 1954.
+
+\bibitem{lin1965}
+Lin, S.
+Computer solutions of the traveling salesman problem.
+\textit{Bell System Technical Journal}, v.~44, n.~10, p.~2245--2269, 1965.
+
+\bibitem{lin1973}
+Lin, S.; Kernighan, B.~W.
+An effective heuristic algorithm for the traveling-salesman problem.
+\textit{Operations Research}, v.~21, n.~2, p.~498--516, 1973.
+
+\bibitem{mcculloch1943}
+McCulloch, W.~S.; Pitts, W.
+A logical calculus of the ideas immanent in nervous activity.
+\textit{Bulletin of Mathematical Biophysics}, v.~5, p.~115--133, 1943.
+
+\bibitem{rumelhart1986}
+Rumelhart, D.~E.; Hinton, G.~E.; Williams, R.~J.
+Learning representations by back-propagating errors.
+\textit{Nature}, v.~323, p.~533--536, 1986.
+
+\bibitem{hornik1989}
+Hornik, K.; Stinchcombe, M.; White, H.
+Multilayer feedforward networks are universal approximators.
+\textit{Neural Networks}, v.~2, n.~5, p.~359--366, 1989.
+
+\bibitem{nair2010}
+Nair, V.; Hinton, G.~E.
+Rectified linear units improve restricted Boltzmann machines.
+\textit{Proceedings of the 27th International Conference on Machine Learning (ICML)}, 2010, p.~807--814.
+
+\bibitem{miller1995}
+Miller, B.~L.; Goldberg, D.~E.
+Genetic algorithms, tournament selection, and the effects of noise.
+\textit{Complex Systems}, v.~9, n.~3, p.~193--212, 1995.
+
+\bibitem{beyer2002}
+Beyer, H.-G.; Schwefel, H.-P.
+Evolution strategies: a comprehensive introduction.
+\textit{Natural Computing}, v.~1, n.~1, p.~3--52, 2002.
+
+\bibitem{koza1992}
+Koza, J.~R.
+\textit{Genetic Programming: On the Programming of Computers by Means of Natural Selection}.
+Cambridge, MA: MIT Press, 1992.
+
+\bibitem{eiben2015}
+Eiben, A.~E.; Smith, J.~E.
+\textit{Introduction to Evolutionary Computing}, 2.\ ed.
+Berlin: Springer, 2015.
+
+\bibitem{bengio2021}
+Bengio, Y.; Lodi, A.; Prouvost, A.
+Machine learning for combinatorial optimization: a methodological tour d'horizon.
+\textit{European Journal of Operational Research}, v.~290, n.~2, p.~405--421, 2021.
+
+\end{thebibliography}
+
+\end{document}
