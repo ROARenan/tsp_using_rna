@@ -37,6 +37,9 @@ figures/*.pdf
 results_smoke/
 figures_smoke/
 
+# Datasets grandes (nao versionados no Git; ver data/README.md)
+data/*.csv
+
 # LaTeX
 *.aux
 *.log
