@@ -52,8 +52,8 @@ Convenções adotadas:
       a tabela de resultados e legendas serão injetados
     - _Requisitos: 14.1, 14.2, 14.3, 14.6_
 
-- [ ] 2. Implementar `tsp_utils.py` (I/O, matriz de distâncias, visualização)
-  - [ ] 2.1 Implementar `load_dataset` e `select_instance`
+- [x] 2. Implementar `tsp_utils.py` (I/O, matriz de distâncias, visualização)
+  - [x] 2.1 Implementar `load_dataset` e `select_instance`
     - `load_dataset(path)` lê o CSV com `pandas`, normaliza nomes de coluna
       tolerando variações (`city_id`/`id`, `x`/`X`, `y`/`Y`) e valida
       presença + tipos numéricos das três colunas
@@ -64,7 +64,7 @@ Convenções adotadas:
       para determinismo
     - _Requisitos: 1.1, 1.2, 1.3, 1.4, 1.8, 15.1_
 
-  - [ ] 2.2 Implementar `build_distance_matrix` e `route_distance`
+  - [x] 2.2 Implementar `build_distance_matrix` e `route_distance`
     - `build_distance_matrix(coords)` calcula `D` vetorizadamente via
       `coords[:,None,:] - coords[None,:,:]`, simetriza com
       `D = 0.5*(D + D.T)` e zera a diagonal com `np.fill_diagonal`
@@ -90,7 +90,7 @@ Convenções adotadas:
       `np.isclose(route_distance(r, D), route_distance(np.roll(r, k), D))`
       e `np.isclose(route_distance(r, D), route_distance(r[::-1], D))`
 
-  - [ ] 2.5 Implementar `plot_route`
+  - [x] 2.5 Implementar `plot_route`
     - Função gera um scatter das cidades e plota as arestas da rota
       (incluindo o fechamento da última para a primeira) com título e
       rótulos em português; cria o diretório de saída se não existir via
@@ -108,12 +108,12 @@ Convenções adotadas:
       `route_distance` em permutação onde todas as cidades coincidem
     - _Requisitos: 1.1–1.4, 2.3, 2.5_
 
-- [ ] 3. Checkpoint — garantir que `tsp_utils` está completo e testado
+- [x] 3. Checkpoint — garantir que `tsp_utils` está completo e testado
   - Rodar `python -m unittest discover -s tests` e garantir que todos os
     testes passam; perguntar ao usuário caso surjam dúvidas.
 
-- [ ] 4. Implementar `neural_network.py` (RNA classificadora de arestas)
-  - [ ] 4.1 Implementar a classe `EdgeClassifier` com `__init__` e utilitários
+- [x] 4. Implementar `neural_network.py` (RNA classificadora de arestas)
+  - [x] 4.1 Implementar a classe `EdgeClassifier` com `__init__` e utilitários
     - Definir `__init__(input_dim=6, hidden_dim=8, seed=None)` inicializando
       `rng = np.random.default_rng(seed)` e pesos `W1, b1, W2, b2` com
       `rng.uniform(-0.25, 0.25, ...)`, consistente com `artigo_sample.tex`
@@ -122,7 +122,7 @@ Convenções adotadas:
     - Inicializar `self._trained = False`
     - _Requisitos: 8.1, 8.2, 8.7, 15.6_
 
-  - [ ] 4.2 Implementar `forward` e `predict_batch`
+  - [x] 4.2 Implementar `forward` e `predict_batch`
     - `forward(X)` realiza `z1 = X @ W1.T + b1`, `a1 = sigmoid(z1)`,
       `z2 = a1 @ W2.T + b2`, `ŷ = sigmoid(z2).ravel()`; armazena cache
       `(X, z1, a1, z2, ŷ)` para uso no backward
@@ -139,7 +139,7 @@ Convenções adotadas:
       size=(B, 6))`, asserindo `out.shape == (B,)` e
       `np.all((out > 0) & (out < 1))`
 
-  - [ ] 4.4 Implementar `train` com backprop manual (MSE, online)
+  - [x] 4.4 Implementar `train` com backprop manual (MSE, online)
     - Loop de `epochs`: embaralha índices com `self.rng`, percorre amostras
       e aplica a regra de atualização do design (outer products, gradiente
       local da sigmoid `a*(1-a)`)
@@ -158,7 +158,7 @@ Convenções adotadas:
       `losses[t+1] <= losses[t]` são não crescentes (com `input_dim=d`
       configurado para o dataset sintético)
 
-  - [ ] 4.6 Implementar `predict_edge` com guarda de não treinamento
+  - [x] 4.6 Implementar `predict_edge` com guarda de não treinamento
     - `predict_edge(x)` lança `RuntimeError("RNA não foi treinada: chame
       .train(...) antes")` quando `self._trained` é `False`
     - Caso contrário, retorna `float(self.forward(x[None, :])[0])`
@@ -171,7 +171,7 @@ Convenções adotadas:
       uma RNA breve (10 épocas) sobre 100 entradas distintas geradas e
       asserir `predict_edge(x) == predict_edge(x)` em chamadas consecutivas
 
-  - [ ] 4.8 Implementar `edge_features` e `build_training_set`
+  - [x] 4.8 Implementar `edge_features` e `build_training_set`
     - `edge_features(i, j, coords, D, norm_ctx)` retorna vetor de 6
       features normalizadas: `x_i_n, y_i_n, x_j_n, y_j_n, d_ij_n,
       d_ij_rank_n` conforme design; `norm_ctx` carrega `min`/`max` do
@@ -199,8 +199,8 @@ Convenções adotadas:
       e smoke test do `build_training_set` sobre uma instância pequena
     - _Requisitos: 8.1, 8.2, 8.4, 15.6_
 
-- [ ] 5. Implementar `genetic_algorithm.py` (núcleo do AG)
-  - [ ] 5.1 Implementar `GAConfig`, `GAResult` e `validate_config`
+- [x] 5. Implementar `genetic_algorithm.py` (núcleo do AG)
+  - [x] 5.1 Implementar `GAConfig`, `GAResult` e `validate_config`
     - Usar `@dataclass` para `GAConfig` (com defaults do design) e
       `GAResult` (com `best_individual`, `best_fitness`, `best_distance`,
       `history_best`, `history_mean`, `elapsed_seconds`)
@@ -208,7 +208,7 @@ Convenções adotadas:
       Camada 2 do design, com mensagens descritivas
     - _Requisitos: 15.1, 15.2, 15.3, 15.4_
 
-  - [ ] 5.2 Implementar `fitness` e `assert_valid_permutation`
+  - [x] 5.2 Implementar `fitness` e `assert_valid_permutation`
     - `fitness(route, D)` calcula `route_distance` e retorna
       `np.finfo(float).max` quando `dist == 0.0`, senão `1.0 / dist`
     - `assert_valid_permutation(route, N, stage)` ativa quando
@@ -216,12 +216,12 @@ Convenções adotadas:
       `stage` identificando o operador responsável
     - _Requisitos: 2.1, 2.4, 2.5, 15.5_
 
-  - [ ] 5.3 Implementar `init_population` (ramo puramente aleatório)
+  - [x] 5.3 Implementar `init_population` (ramo puramente aleatório)
     - Gerar `P` permutações via `rng.permutation(N)` e empilhar em array
       `(P, N)` de `int64`; aceitar `nn=None` como modo AG_Puro
     - _Requisitos: 3.1, 3.2, 3.3_
 
-  - [ ] 5.4 Implementar `tournament_selection` e `roulette_selection`
+  - [x] 5.4 Implementar `tournament_selection` e `roulette_selection`
     - `tournament_selection(pop, fit, K, rng)`: sorteia K índices sem
       reposição, retorna o de maior fitness (e seu índice)
     - `roulette_selection(pop, fit, rng)`: usa probabilidades proporcionais
@@ -237,7 +237,7 @@ Convenções adotadas:
       executar o torneio retornando também os índices sorteados, e asserir
       que o fitness retornado é `>=` ao de todos os outros participantes
 
-  - [ ] 5.6 Implementar `ox_crossover` e `pmx_crossover`
+  - [x] 5.6 Implementar `ox_crossover` e `pmx_crossover`
     - Seguir os pseudocódigos do design: OX preenche o filho com o
       segmento `[a..b]` de `p1` e completa com `p2` na ordem; PMX usa
       mapeamento parcial para resolver conflitos fora do segmento
@@ -253,7 +253,7 @@ Convenções adotadas:
       `np.array_equal(ox_crossover(p, p, rng), p)` e
       `np.array_equal(pmx_crossover(p, p, rng), p)`
 
-  - [ ] 5.8 Implementar operadores de mutação
+  - [x] 5.8 Implementar operadores de mutação
     - Implementar `swap_mutation`, `inversion_mutation` e
       `scramble_mutation` conforme pseudocódigos; todos respeitam a
       taxa `rate` via `rng.random()` e preservam a validade da permutação
@@ -275,14 +275,14 @@ Convenções adotadas:
       vezes com entradas geradas e asserir
       `sorted(out.tolist()) == list(range(N))`
 
-  - [ ] 5.11 Implementar `elitist_replacement` e `generational_replacement`
+  - [x] 5.11 Implementar `elitist_replacement` e `generational_replacement`
     - `elitist_replacement` preserva os `E` melhores da geração anterior e
       seleciona os `P` melhores entre a união com a nova geração
     - `generational_replacement` substitui integralmente a população pela
       nova geração (variação configurável)
     - _Requisitos: 7.1, 7.2, 7.4_
 
-  - [ ] 5.12 Implementar `run_ga` orquestrando o ciclo evolutivo completo
+  - [x] 5.12 Implementar `run_ga` orquestrando o ciclo evolutivo completo
     - Validar config, inicializar RNG local, chamar `init_population`,
       loop de `n_generations` com seleção → crossover (com taxa) → mutação
       → substituição, registrar `history_best`/`history_mean` por geração,
@@ -310,48 +310,48 @@ Convenções adotadas:
       comprimento de `history_best`
     - _Requisitos: 15.1–15.4, 4.3, 5.1, 7.3, 7.5_
 
-- [ ] 6. Integração AG + RNA (pontos de injeção)
-  - [ ] 6.1 Implementar `nn_guided_route` (inicialização assistida)
+- [x] 6. Integração AG + RNA (pontos de injeção)
+  - [x] 6.1 Implementar `nn_guided_route` (inicialização assistida)
     - A partir de uma cidade `start`, construir a rota por vizinho mais
       próximo probabilístico, amostrando a próxima cidade com
       probabilidade proporcional a `ŷ_ij / D[i,j]` (combinando predição
       da RNA com inverso da distância); retornar permutação válida
     - _Requisitos: 3.4, 9.1, 9.4_
 
-  - [ ] 6.2 Estender `init_population` para usar `nn_guided_route`
+  - [x] 6.2 Estender `init_population` para usar `nn_guided_route`
     - Quando `nn is not None`, gerar `int(P * frac_rna)` indivíduos via
       `nn_guided_route` e o restante via permutação aleatória; validar
       todos após geração
     - _Requisitos: 3.4, 9.4, 9.6_
 
-  - [ ] 6.3 Implementar `ox_crossover_rna` (crossover assistido)
+  - [x] 6.3 Implementar `ox_crossover_rna` (crossover assistido)
     - Variante de OX em que, no passo de preenchimento fora do segmento,
       as cidades candidatas de `p2` são ordenadas por `ŷ` da aresta entre
       a última cidade inserida e a candidata (RNA endossa arestas boas);
       em empate, preserva a ordem original de `p2`
     - _Requisitos: 5.6, 9.4, 9.6_
 
-  - [ ] 6.4 Conectar variantes RNA ao `run_ga`
+  - [x] 6.4 Conectar variantes RNA ao `run_ga`
     - Em `run_ga`, rotear para `nn_guided_route`/`ox_crossover_rna` quando
       `nn` está presente e `config.crossover == 'ox'`; manter OX puro para
       AG_Puro; garantir que `AG_Puro` (sem `nn`) e `AG_RNA` compartilham o
       mesmo fitness objetivo `1/distancia_total`
     - _Requisitos: 9.4, 9.6, 9.7_
 
-- [ ] 7. Checkpoint — AG completo (puro e com RNA) funcionando
+- [x] 7. Checkpoint — AG completo (puro e com RNA) funcionando
   - Rodar todos os testes do pacote e executar manualmente um `run_ga`
     curto em instância pequena em ambos os modos; perguntar ao usuário
     caso surjam dúvidas.
 
 - [ ] 8. Implementar `main.py` e o pipeline experimental
-  - [ ] 8.1 Implementar CLI e parsing de argumentos
+  - [x] 8.1 Implementar CLI e parsing de argumentos
     - Usar `argparse` com os argumentos do design:
       `--sizes`, `--modes`, `--runs` (default 10), `--seed`, `--out-dir`,
       `--fig-dir`, `--generate-report`; documentar cada argumento com
       `help=` em português
     - _Requisitos: 11.8, 13.1_
 
-  - [ ] 8.2 Implementar função `compute_stats` para agregação
+  - [x] 8.2 Implementar função `compute_stats` para agregação
     - `compute_stats(v)` retorna dict com `mean`, `std`, `min`, `max`
       baseados em `numpy`; usada tanto em `runs_aggregated.csv` quanto
       no `report_generator`
@@ -366,14 +366,14 @@ Convenções adotadas:
       e asserir `np.allclose` entre `compute_stats(v)` e as referências
       `np.mean/std/min/max`
 
-  - [ ] 8.4 Implementar o loop de experimentos
+  - [x] 8.4 Implementar o loop de experimentos
     - Para cada `size × mode × run`, carregar/construir instância e
       matriz `D`, treinar a RNA uma única vez por `(size, mode='AG_RNA')`,
       derivar `run_seed` determinístico a partir de `master_rng`, chamar
       `run_ga` e acumular métricas por execução em uma lista de dicts
     - _Requisitos: 11.1, 11.2, 11.3, 11.7, 13.2_
 
-  - [ ] 8.5 Persistir histórico e métricas em `results/`
+  - [x] 8.5 Persistir histórico e métricas em `results/`
     - Salvar um CSV por execução em
       `results/history/{size}_{mode}_{run}.csv` com colunas
       `generation, best_fitness, mean_fitness`
@@ -382,35 +382,35 @@ Convenções adotadas:
       `compute_stats`) com os schemas do design
     - _Requisitos: 11.2, 11.3, 11.4, 11.5, 11.6_
 
-  - [ ] 8.6 Registrar versões das bibliotecas e a semente utilizada
+  - [x] 8.6 Registrar versões das bibliotecas e a semente utilizada
     - Ao final da execução, imprimir e salvar em
       `results/run_metadata.txt` as versões de `numpy`, `pandas`,
       `matplotlib` (via `__version__`) e a `seed` utilizada
     - _Requisitos: 13.3, 13.4_
 
-- [ ] 9. Gráficos e visualizações
-  - [ ] 9.1 Implementar `plot_convergence`
+- [x] 9. Gráficos e visualizações
+  - [x] 9.1 Implementar `plot_convergence`
     - Ler o CSV de histórico (ou receber `GAResult`) e gerar um PNG com
       evolução do melhor fitness e do fitness médio por geração, título e
       legendas em português, salvo em
       `figures/convergence_{size}_{mode}.png`
     - _Requisitos: 12.1, 12.4, 12.5, 12.6_
 
-  - [ ] 9.2 Implementar `plot_comparison`
+  - [x] 9.2 Implementar `plot_comparison`
     - Gráfico de barras (ou box) comparando distância final média e
       desvio entre `AG_Puro` e `AG_RNA` por tamanho de instância, lendo
       `results/runs_aggregated.csv`; um arquivo por tamanho
       (`figures/comparison_{size}.png`)
     - _Requisitos: 12.2, 12.4, 12.5, 12.6_
 
-  - [ ] 9.3 Conectar `plot_route` à execução representativa
+  - [x] 9.3 Conectar `plot_route` à execução representativa
     - Em `main.py`, após a execução `run == 0` de cada `(size, mode)`,
       chamar `plot_route` com o melhor indivíduo e salvar em
       `figures/best_route_{size}_{mode}.png`
     - _Requisitos: 12.3, 12.4, 12.5, 12.6_
 
-- [ ] 10. Implementar `report_generator.py` (artigo LaTeX)
-  - [ ] 10.1 Implementar `generate_latex(template_path, agg_df, out_path)`
+- [x] 10. Implementar `report_generator.py` (artigo LaTeX)
+  - [x] 10.1 Implementar `generate_latex(template_path, agg_df, out_path)`
     - Ler o template como string, construir um dicionário de substituições
       a partir de `agg_df` (valores formatados com 3 casas decimais),
       montar o bloco `\begin{tabular}...\end{tabular}` para a tabela de
@@ -419,7 +419,7 @@ Convenções adotadas:
       resolvido após a substituição
     - _Requisitos: 14.1, 14.2, 14.4, 14.5, 14.7, 14.8_
 
-  - [ ] 10.2 Conectar `generate_latex` ao fluxo do `main.py`
+  - [x] 10.2 Conectar `generate_latex` ao fluxo do `main.py`
     - Quando `--generate-report` for passado, invocar `generate_latex`
       com `templates/artigo_template.tex`, o DataFrame agregado e
       `artigo.tex` na raiz do projeto
