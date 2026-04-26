@@ -31,7 +31,11 @@ results/*.txt
 results/history/*.csv
 figures/*.png
 figures/*.pdf
-artigo.tex
+
+# Artefatos de smoke tests (descartáveis, não versionados)
+*_smoke/
+results_smoke/
+figures_smoke/
 
 # LaTeX
 *.aux
